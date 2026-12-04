@@ -1,0 +1,15 @@
+{
+  "name": "my-space",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A disguised safety app for girls in Zimbabwe, built on CAIMEX.",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

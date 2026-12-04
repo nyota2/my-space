@@ -1,0 +1,51 @@
+{
+  "_help": "Shalom: call or check the official website for EVERY number before the demo. Fill in 'phone', set 'verified' to true, and write how you checked it in 'checked'. Entries with an empty phone show 'Number being checked'. Add more services if you find them (clinics, one-stop centres, legal aid).",
+  "services": [
+    {
+      "id": "childline",
+      "name": "Childline Zimbabwe",
+      "what": { "en": "Free, confidential help for children and young people up to 18, any time.", "sn": "", "nd": "" },
+      "phone": "116",
+      "free": true,
+      "verified": false,
+      "checked": ""
+    },
+    {
+      "id": "musasa",
+      "name": "Musasa Project",
+      "what": { "en": "Counselling, shelter and support for women and girls facing gender-based violence.", "sn": "", "nd": "" },
+      "phone": "",
+      "free": true,
+      "verified": false,
+      "checked": ""
+    },
+    {
+      "id": "vfu",
+      "name": "Zimbabwe Republic Police: Victim Friendly Unit",
+      "what": { "en": "Police officers trained to help survivors of abuse and sexual violence. Ask for the Victim Friendly Unit at any police station.", "sn": "", "nd": "" },
+      "phone": "",
+      "free": true,
+      "verified": false,
+      "checked": ""
+    },
+    {
+      "id": "adult_rape_clinic",
+      "name": "Adult Rape Clinic",
+      "what": { "en": "Medical care and support after sexual assault. Go within 72 hours if you can, to prevent HIV and pregnancy.", "sn": "", "nd": "" },
+      "phone": "",
+      "free": true,
+      "verified": false,
+      "checked": ""
+    },
+    {
+      "id": "legal",
+      "name": "Free legal help",
+      "_todo": "Shalom: replace with a verified organisation, for example Legal Resources Foundation or Zimbabwe Women Lawyers Association.",
+      "what": { "en": "Free legal advice for protection orders and court.", "sn": "", "nd": "" },
+      "phone": "",
+      "free": true,
+      "verified": false,
+      "checked": ""
+    }
+  ]
+}

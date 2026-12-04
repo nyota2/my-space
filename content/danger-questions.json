@@ -1,0 +1,84 @@
+{
+  "_help": "Shalom: review every question, add Shona (sn) and Ndebele (nd), and change the wording if needed. 'weight' = how much the answer adds to the risk score. 'redFlag': true means a risky answer alone makes the result High. 'riskIf' = which answer is the risky one (yes by default).",
+  "questions": [
+    {
+      "id": "weapon",
+      "text": { "en": "Has the person threatened you with a weapon, like a knife, gun, panga or any object?", "sn": "", "nd": "" },
+      "weight": 4,
+      "redFlag": true
+    },
+    {
+      "id": "choke",
+      "text": { "en": "Has the person ever choked you or tried to stop you from breathing?", "sn": "", "nd": "" },
+      "weight": 4,
+      "redFlag": true
+    },
+    {
+      "id": "kill",
+      "text": { "en": "Has the person said they will kill you or someone you love?", "sn": "", "nd": "" },
+      "weight": 4,
+      "redFlag": true
+    },
+    {
+      "id": "sexual",
+      "text": { "en": "Has anyone forced or pressured you into sexual acts?", "sn": "", "nd": "" },
+      "weight": 4,
+      "redFlag": true
+    },
+    {
+      "id": "self_harm",
+      "text": { "en": "Have you had thoughts of hurting yourself or ending your life?", "sn": "", "nd": "" },
+      "weight": 4,
+      "redFlag": true
+    },
+    {
+      "id": "worse",
+      "text": { "en": "Is the abuse happening more often, or getting worse?", "sn": "", "nd": "" },
+      "weight": 3
+    },
+    {
+      "id": "locked",
+      "text": { "en": "Have you been locked in, or stopped from leaving, going to school or seeing people?", "sn": "", "nd": "" },
+      "weight": 3
+    },
+    {
+      "id": "images",
+      "text": { "en": "Has anyone threatened to share private photos or videos of you?", "sn": "", "nd": "" },
+      "weight": 3
+    },
+    {
+      "id": "control",
+      "text": { "en": "Does the person check your phone, follow you, or control your money, food or school fees?", "sn": "", "nd": "" },
+      "weight": 2
+    },
+    {
+      "id": "safe_place",
+      "text": { "en": "Do you have a safe place to go and an adult you trust?", "sn": "", "nd": "" },
+      "weight": 2,
+      "riskIf": "no"
+    }
+  ],
+  "levels": { "high": 8, "medium": 4 },
+  "fallbackPlan": [
+    {
+      "title": { "en": "Tell someone you trust", "sn": "", "nd": "" },
+      "detail": { "en": "Choose one adult or friend you trust, like a teacher, aunt, nurse or neighbour, and tell them what is happening.", "sn": "", "nd": "" }
+    },
+    {
+      "title": { "en": "Know your safe place", "sn": "", "nd": "" },
+      "detail": { "en": "Think of a place you can go quickly if you are in danger, like a neighbour's house, a church, a clinic or a police station.", "sn": "", "nd": "" }
+    },
+    {
+      "title": { "en": "Keep your phone ready", "sn": "", "nd": "" },
+      "detail": { "en": "Keep your phone charged, with some airtime, and add a trusted person for SOS in Settings.", "sn": "", "nd": "" }
+    },
+    {
+      "title": { "en": "Keep evidence safe", "sn": "", "nd": "" },
+      "detail": { "en": "Write what happens in My journal. Keep photos of injuries and screenshots of messages.", "sn": "", "nd": "" }
+    },
+    {
+      "title": { "en": "Call for free help", "sn": "", "nd": "" },
+      "detail": { "en": "Call Childline free on 116, or see Get help for other services.", "sn": "", "nd": "" }
+    }
+  ]
+}

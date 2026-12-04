@@ -1,0 +1,43 @@
+{
+  "_help": "Shalom: these are short starter lessons. Check every fact against a trusted source (the Domestic Violence Act [Chapter 5:16], Musasa, Childline, the Judicial Service Commission), improve the wording, add Shona and Ndebele, and add new topics. Write each source in 'sources'. Also confirm the orderSteps and whether applying costs anything.",
+  "topics": [
+    {
+      "id": "not_your_fault",
+      "title": { "en": "Abuse is never your fault", "sn": "", "nd": "" },
+      "body": { "en": "Nothing you wear, say or do makes abuse okay. The person who hurts you is responsible for their actions. You deserve to be safe and respected at home, at school, in relationships and online.", "sn": "", "nd": "" },
+      "sources": []
+    },
+    {
+      "id": "what_is_abuse",
+      "title": { "en": "What counts as abuse?", "sn": "", "nd": "" },
+      "body": { "en": "Abuse is not only hitting. It can be physical (hitting, pushing, choking), sexual (any sexual act you did not freely agree to), emotional (insults, threats, humiliation), economic (taking or controlling your money, food or school fees) and online (threats, stalking, or sharing private photos).", "sn": "", "nd": "" },
+      "sources": []
+    },
+    {
+      "id": "consent",
+      "title": { "en": "Your body, your choice", "sn": "", "nd": "" },
+      "body": { "en": "Consent means freely saying yes. Being scared, pressured, drunk, asleep or offered money or gifts is not consent. You can say no at any time, even to a boyfriend or husband.", "sn": "", "nd": "" },
+      "sources": []
+    },
+    {
+      "id": "protection_order",
+      "title": { "en": "What is a protection order?", "sn": "", "nd": "" },
+      "body": { "en": "Under Zimbabwe's Domestic Violence Act, you can ask the Magistrates Court for a protection order against a family member, partner or someone you live with who abuses you. The order can tell them to stop the abuse, stay away from you and stop contacting you. If they break it, they can be arrested.", "sn": "", "nd": "" },
+      "sources": []
+    },
+    {
+      "id": "online",
+      "title": { "en": "If someone threatens to share your photos", "sn": "", "nd": "" },
+      "body": { "en": "Do not pay and do not send more photos. Take screenshots of the messages and the account, then block and report the account. Tell an adult you trust. This is a crime, and it is not your fault.", "sn": "", "nd": "" },
+      "sources": []
+    }
+  ],
+  "orderSteps": [
+    { "en": "Go to the clerk of the court at your nearest Magistrates Court. Ask for help to apply for a protection order.", "sn": "", "nd": "" },
+    { "en": "Take this draft, your ID or birth certificate if you have it, and any evidence: photos, screenshots, a medical report or clinic card.", "sn": "", "nd": "" },
+    { "en": "If you are in danger now, ask whether the court can give an interim (temporary) order quickly.", "sn": "", "nd": "" },
+    { "en": "If you are under 18, a parent, guardian, social worker, police officer or another trusted adult can help you apply.", "sn": "", "nd": "" },
+    { "en": "Keep a copy of the order with you at all times. If the person breaks it, report it to the police.", "sn": "", "nd": "" }
+  ],
+  "orderDisclaimer": { "en": "This is a draft to help you, not legal advice. The clerk of the court will help you complete the official form.", "sn": "", "nd": "" }
+}
