@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1c1e">
+  <meta name="referrer" content="no-referrer">
+  <title>Calculator</title>
+  <link rel="icon" href="icons/calculator.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/calculator.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <section id="calc" class="calc" aria-label="Calculator">
+    <output class="calc-display" id="calcDisplay" aria-live="polite">0</output>
+    <div class="calc-keys">
+      <button type="button" data-k="C" class="k fn">C</button>
+      <button type="button" data-k="±" class="k fn">±</button>
+      <button type="button" data-k="%" class="k fn">%</button>
+      <button type="button" data-k="÷" class="k op">÷</button>
+      <button type="button" data-k="7" class="k">7</button>
+      <button type="button" data-k="8" class="k">8</button>
+      <button type="button" data-k="9" class="k">9</button>
+      <button type="button" data-k="×" class="k op">×</button>
+      <button type="button" data-k="4" class="k">4</button>
+      <button type="button" data-k="5" class="k">5</button>
+      <button type="button" data-k="6" class="k">6</button>
+      <button type="button" data-k="−" class="k op">−</button>
+      <button type="button" data-k="1" class="k">1</button>
+      <button type="button" data-k="2" class="k">2</button>
+      <button type="button" data-k="3" class="k">3</button>
+      <button type="button" data-k="+" class="k op">+</button>
+      <button type="button" data-k="0" class="k zero">0</button>
+      <button type="button" data-k="." class="k">.</button>
+      <button type="button" data-k="=" class="k op">=</button>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <header class="bar">
+      <button class="bar-home" id="homeBtn" type="button">My Space</button>
+      <button class="exit" id="exitBtn" type="button">Exit</button>
+    </header>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
