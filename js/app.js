@@ -50,7 +50,8 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 const initials = (alias) => alias.split(' ').slice(0, 2).map((w) => w[0]).join('');
-const avatar = (alias, cls = '') => `<span class="avatar ${cls}" aria-hidden="true">${esc(initials(alias))}</span>`;
+const hue = (alias) => [...String(alias)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6;
+const avatar = (alias, cls = '') => `<span class="avatar av-${hue(alias)} ${cls}" aria-hidden="true">${esc(initials(alias))}</span>`;
 
 // ---------- open, exit and lock ----------
 const calc = new Calculator(calcEl, async (code) => {
@@ -70,7 +71,82 @@ async function openApp() {
   document.body.classList.add('in-app');
   document.querySelector('meta[name="theme-color"]').content = '#ffffff';
   renderTabs();
-  go('community');
+  if (!d.settings?.welcomed) welcome(0);
+  else go('community');
+}
+
+// ---------- first-time welcome ----------
+const WELCOME = [['welcome.1', 'heart'], ['welcome.2', 'lock'], ['welcome.3', 'support']];
+const STEPS = WELCOME.length + 2;
+const dots = (step) => `<div class="dots" aria-hidden="true">${Array.from({ length: STEPS }, (_, i) => `<span class="${i === step ? 'on' : ''}"></span>`).join('')}</div>`;
+
+async function welcome(step) {
+  if (!vault.isOpen()) return;
+  tabsEl.hidden = true;
+  document.body.classList.add('welcome-mode');
+  window.scrollTo(0, 0);
+  if (step < WELCOME.length) {
+    const [key, ic] = WELCOME[step];
+    view.innerHTML = `
+      <section class="welcome">
+        <div class="welcome-ico">${icon(ic, 38)}</div>
+        <h1>${T(`${key}.title`)}</h1>
+        <p class="lead">${T(`${key}.body`)}</p>
+        ${dots(step)}
+        <button type="button" class="btn primary wide" id="wNext">${T('welcome.next')}</button>
+      </section>`;
+    $('#wNext').addEventListener('click', () => welcome(step + 1));
+    return;
+  }
+  if (step === WELCOME.length) {
+    view.innerHTML = `
+      <section class="welcome">
+        <p class="welcome-kicker">${T('welcome.nameIntro')}</p>
+        <div class="reveal" id="reveal">${spinner('')}</div>
+        <p class="lead">${T('welcome.nameBody')}</p>
+        ${dots(step)}
+        <button type="button" class="btn primary wide" id="wNext">${T('welcome.next')}</button>
+      </section>`;
+    $('#wNext').addEventListener('click', () => welcome(step + 1));
+    let alias = ident().alias;
+    if (!alias) {
+      const me = await community({ action: 'me' }).catch(() => null);
+      if (me?.alias && vault.isOpen()) { alias = me.alias; await vault.update((v) => { v.identity.alias = alias; }); }
+    }
+    if ($('#reveal')) $('#reveal').innerHTML = alias ? `${avatar(alias, 'big')}<strong>${esc(alias)}</strong>` : `<strong>${T('welcome.nameOffline')}</strong>`;
+    return;
+  }
+  view.innerHTML = `
+    <section class="welcome">
+      <div class="welcome-ico">${icon('lock', 38)}</div>
+      <h1>${T('welcome.codeTitle')}</h1>
+      <p class="lead">${T('welcome.codeBody')}</p>
+      <form id="wCode" class="welcome-form">
+        <input name="a" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" placeholder="${T('settings.newCode')}" required>
+        <input name="b" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="off" placeholder="${T('settings.repeatCode')}" required>
+        <div id="wMsg"></div>
+        <button type="submit" class="btn primary wide">${T('welcome.codeSave')}</button>
+      </form>
+      <button type="button" class="link" id="wLater">${T('welcome.codeLater')}</button>
+      ${dots(step)}
+    </section>`;
+  const finish = async () => {
+    await vault.update((v) => { v.settings.welcomed = true; });
+    tabsEl.hidden = false;
+    document.body.classList.remove('welcome-mode');
+    go('community');
+  };
+  $('#wLater').addEventListener('click', finish);
+  $('#wCode').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const a = String(fd.get('a'));
+    const b = String(fd.get('b'));
+    if (a !== b || !/^\d{4,8}$/.test(a)) { $('#wMsg').innerHTML = notice(t('settings.codeMismatch'), 'warn'); return; }
+    if (/^(\d)\1+$/.test(a) || '0123456789'.includes(a) || '9876543210'.includes(a)) { $('#wMsg').innerHTML = notice(t('welcome.codeWeak'), 'warn'); return; }
+    await vault.changeCode(a);
+    finish();
+  });
 }
 
 function quickExit() {
@@ -81,6 +157,8 @@ function quickExit() {
   vault.lock();
   busy = false;
   view.innerHTML = '';
+  tabsEl.hidden = false;
+  document.body.classList.remove('welcome-mode');
   appEl.hidden = true;
   calcEl.hidden = false;
   document.body.classList.remove('in-app');
@@ -178,7 +256,12 @@ let feedTopic = '';
 
 screens.community = async () => {
   const me = ident();
+  const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   view.innerHTML = `
+    <section class="hero">
+      <p class="hero-kicker">${icon('heart', 15)} ${T('hero.kicker')}</p>
+      <p class="hero-text">${T(`affirm.${(day % 7) + 1}`)}</p>
+    </section>
     <button type="button" class="composer-card" data-go="compose">
       ${avatar(me.alias || '··')}
       <span class="composer-prompt">${T('feed.prompt')}</span>
@@ -208,7 +291,7 @@ async function loadFeed(before) {
         $('.composer-card .avatar').textContent = initials(me.alias);
       }
     }
-    const html = res.posts.map(postCard).join('');
+    const html = res.posts.map((p) => postCard(p)).join('');
     const more = res.next ? `<button type="button" class="btn wide" id="moreBtn">${T('feed.more')}</button>` : '';
     if (before) { $('#moreBtn')?.remove(); box.insertAdjacentHTML('beforeend', html + more); }
     else box.innerHTML = html ? html + more : `<div class="empty">${T('feed.empty')}</div>`;
@@ -248,6 +331,12 @@ function bindPostActions(root) {
       const r = await community({ action: 'hear', post_id: b.dataset.hear });
       b.classList.toggle('on', r.heard);
       b.querySelector('b').textContent = r.hear_count || '';
+      if (r.heard) {
+        b.classList.remove('pop');
+        void b.offsetWidth;
+        b.classList.add('pop');
+        navigator.vibrate?.(15);
+      }
     } catch { /* ignore */ }
     b.disabled = false;
   }));
@@ -285,6 +374,7 @@ screens.compose = () => {
         msg.innerHTML = notice(r.reason || t(`compose.revise.${r.reason_code}`) || t('compose.revise.identifying'), 'warn');
       } else {
         go('post', r.id);
+        $('#postMsg')?.insertAdjacentHTML('beforeend', `<div class="brave">${icon('heart', 20)}<span>${T('compose.brave')}</span></div>`);
         if (r.result === 'held') $('#postMsg')?.insertAdjacentHTML('beforeend', notice(r.reason_code === 'unchecked' ? t('compose.held.unchecked') : (r.reason || t('compose.held')), 'info'));
         if (r.danger === 'urgent') $('#postMsg')?.insertAdjacentHTML('beforeend', urgentBox());
       }

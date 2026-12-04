@@ -261,3 +261,58 @@ summary { cursor: pointer; font-weight: 600; }
   .view { max-width: none; padding: 0; }
   .doc { border: 0; padding: 0; }
 }
+
+/* ---------- warmth: colours, welcome, daily note, motion ---------- */
+.avatar.av-0 { background: #fde2ec; color: #b3215c; border-color: #f8c6d8; }
+.avatar.av-1 { background: #ece5fb; color: #5b3fa8; border-color: #dcd0f7; }
+.avatar.av-2 { background: #ffe8d9; color: #a64b12; border-color: #fbd3b8; }
+.avatar.av-3 { background: #dff3ea; color: #1d6b4a; border-color: #c4e8d7; }
+.avatar.av-4 { background: #e2eefc; color: #275a9c; border-color: #c9ddf8; }
+.avatar.av-5 { background: #fbe3f5; color: #8e2a78; border-color: #f4c9ea; }
+.avatar.sisi-av { background: var(--pink); color: #fff; border-color: var(--pink); }
+.avatar.big { width: 84px; height: 84px; font-size: 28px; border-width: 3px; }
+
+.hero {
+  border-radius: 18px; padding: 16px 18px; margin: 2px 0 12px; color: #fff;
+  background: linear-gradient(135deg, #e0457b 0%, #c2306a 55%, #8e3fa8 100%);
+  box-shadow: 0 10px 24px rgba(194, 48, 106, .22);
+}
+.hero-kicker { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .9; }
+.hero-text { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.4; }
+
+.brave {
+  display: flex; gap: 10px; align-items: flex-start; margin: 10px 0 4px; padding: 14px 16px; border-radius: 16px;
+  background: linear-gradient(135deg, #fdeef3, #f3e9fb); border: 1px solid var(--pink-line); color: var(--pink-dark); font-weight: 600; line-height: 1.45;
+  animation: rise .5s ease both;
+}
+.brave .ico { color: var(--pink); fill: var(--pink); margin-top: 1px; }
+
+body.welcome-mode .bar { background: transparent; border-bottom: 0; }
+body.welcome-mode.in-app { background: linear-gradient(180deg, #fdeef3 0%, #f7f0fb 60%, #ffffff 100%); }
+.welcome { min-height: calc(100dvh - 90px); display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 10px 6px 24px; animation: rise .45s ease both; }
+.welcome h1 { font-size: 28px; margin: 18px 0 10px; }
+.welcome .lead { color: #4a4350; max-width: 420px; margin: 0 auto 8px; }
+.welcome-ico { width: 84px; height: 84px; margin: 0 auto; border-radius: 28px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #e0457b, #8e3fa8); box-shadow: 0 12px 28px rgba(194, 48, 106, .28); }
+.welcome-kicker { color: var(--muted); font-weight: 600; margin: 0; }
+.reveal { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 18px 0 14px; min-height: 130px; justify-content: center; }
+.reveal strong { font-size: 26px; color: var(--pink-dark); animation: rise .6s ease both; }
+.reveal .avatar { animation: pop-in .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.welcome .btn.wide { max-width: 420px; margin: 18px auto 6px; }
+.welcome .link { align-self: center; }
+.welcome-form { max-width: 420px; width: 100%; margin: 14px auto 0; display: flex; flex-direction: column; gap: 10px; }
+.welcome-form input { text-align: center; font-size: 22px; letter-spacing: .3em; }
+.dots { display: flex; justify-content: center; gap: 7px; margin: 18px 0 0; }
+.dots span { width: 7px; height: 7px; border-radius: 99px; background: #e3d6de; transition: width .3s; }
+.dots span.on { width: 22px; background: var(--pink); }
+
+.post, .mesh-msg { animation: rise .35s ease both; }
+.post { box-shadow: 0 1px 2px rgba(40, 10, 30, .04); }
+.act.hear.pop .ico { animation: heart .55s cubic-bezier(.2, 1.6, .4, 1); }
+.composer-card { box-shadow: 0 1px 2px rgba(40, 10, 30, .04); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes heart { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.welcome-form input::placeholder { letter-spacing: normal; font-size: 16px; }
+.reply .link { color: var(--muted); font-weight: 500; font-size: 12.5px; padding: 2px 0; }
