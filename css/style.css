@@ -55,7 +55,7 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-template-columns: repeat(4, 1fr);
   height: calc(var(--tabs-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
   background: var(--card); border-top: 1px solid var(--line);
 }
@@ -169,6 +169,33 @@ p { line-height: 1.5; margin: 6px 0; }
 .msg.typing { color: var(--muted); font-style: italic; }
 .msg-from { display: block; font-size: 12px; font-weight: 700; color: var(--pink-dark); margin-bottom: 2px; }
 .msg-time { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
+
+/* ---------- support: Sisi ---------- */
+.sisi-card { margin: 12px 0 4px; border-color: var(--pink-line); background: var(--pink-soft); }
+
+/* ---------- nearby ---------- */
+.mesh-status { display: flex; align-items: center; gap: 10px; }
+.mesh-state { flex: 1; font-weight: 600; }
+.mesh-status .btn { margin: 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: #c9c2c7; flex: none; }
+.dot.wait { background: #f0a500; animation: pulse 1.4s ease-in-out infinite; }
+.dot.on { background: #1f9d55; }
+@keyframes pulse { 50% { opacity: .35; } }
+.sos-card { border-color: #f5c2c8; }
+.sos-card .btn { margin-top: 0; }
+.mesh-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.mesh-msg { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.mesh-msg .post-body { margin: 6px 0 2px; }
+.mesh-msg.sos { background: #fdecee; border-color: #f5c2c8; }
+.sos-tag { color: var(--danger); }
+.mesh-alert {
+  position: fixed; left: 12px; right: 12px; top: calc(60px + env(safe-area-inset-top)); z-index: 30;
+  display: flex; align-items: center; gap: 10px; max-width: 600px; margin: 0 auto;
+  background: var(--danger); color: #fff; border-radius: var(--radius); padding: 10px 12px; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18);
+}
+.mesh-alert span { flex: 1; }
+.mesh-alert .btn { margin: 0; min-height: 38px; padding: 6px 14px; color: var(--danger); border: 0; }
 
 /* ---------- lists and menus ---------- */
 .list, .menu, .services { list-style: none; padding: 0; margin: 10px 0; }

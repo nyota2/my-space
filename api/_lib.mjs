@@ -104,9 +104,21 @@ export async function moderate(input) {
   }
 }
 
+const APP_ORIGINS = ['https://localhost', 'capacitor://localhost', 'http://localhost'];
+
 export function handler(fn) {
   return async (req, res) => {
     res.setHeader('cache-control', 'no-store');
+    // The Android app runs from https://localhost and calls this API across origins.
+    const origin = req.headers?.origin;
+    if (APP_ORIGINS.includes(origin)) {
+      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('access-control-allow-methods', 'POST, OPTIONS');
+      res.setHeader('access-control-allow-headers', 'content-type');
+      res.setHeader('access-control-max-age', '86400');
+      res.setHeader('vary', 'origin');
+    }
+    if (req.method === 'OPTIONS') return res.status(204).end();
     if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
     let body = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }

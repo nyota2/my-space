@@ -2,6 +2,7 @@ import * as vault from './vault.js';
 import { Calculator } from './calculator.js';
 import { api, friendlyError } from './api.js';
 import { icon } from './icons.js';
+import * as mesh from './mesh.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,6 +76,8 @@ async function openApp() {
 function quickExit() {
   stopTimer();
   stopDictation();
+  mesh.stop();
+  $('#meshAlert')?.remove();
   vault.lock();
   busy = false;
   view.innerHTML = '';
@@ -106,13 +109,12 @@ window.addEventListener('devicemotion', (e) => {
 });
 
 // ---------- navigation ----------
-const TABS = ['community', 'sisi', 'journal', 'support', 'more'];
+const TABS = ['community', 'journal', 'support', 'more'];
 const TAB_OF = {
   community: 'community', compose: 'community', post: 'community',
-  sisi: 'sisi',
   journal: 'journal', entry: 'journal', record: 'journal',
-  support: 'support', newcase: 'support', conversation: 'support',
-  more: 'more', check: 'more', order: 'more', help: 'more', learn: 'more', settings: 'more',
+  support: 'support', newcase: 'support', conversation: 'support', sisi: 'support',
+  more: 'more', nearby: 'more', check: 'more', order: 'more', help: 'more', learn: 'more', settings: 'more',
 };
 
 function renderTabs() {
@@ -391,6 +393,7 @@ const SUGGEST_TO = { danger_check: 'check', journal: 'journal', order: 'order', 
 
 screens.sisi = () => {
   view.innerHTML = `
+    ${back('support')}
     <div class="page-head">
       <span class="avatar sisi-av" aria-hidden="true">S</span>
       <div><h1>Sisi</h1><p class="muted small">${T('talk.privacy')}</p></div>
@@ -576,7 +579,13 @@ const ORGS = ['childline', 'musasa', 'vfu', 'counsellor'];
 screens.support = async () => {
   view.innerHTML = `
     <h1>${T('support.title')}</h1>
-    <p class="muted">${T('support.intro')}</p>
+    <button type="button" class="menu-item sisi-card" data-go="sisi">
+      <span class="avatar sisi-av" aria-hidden="true">S</span>
+      <span class="menu-text"><strong>${T('support.sisiTitle')}</strong><span class="muted small">${T('support.sisiSub')}</span></span>
+      ${icon('chevron', 18)}
+    </button>
+    <h2 class="section-title">${T('support.people')}</h2>
+    <p class="muted small">${T('support.intro')}</p>
     <button type="button" class="btn primary wide" data-go="newcase">${icon('plus', 18)} ${T('support.new')}</button>
     <div id="cases">${spinner(t('feed.loading'))}</div>
     <div class="card soft small">${icon('phone', 16)} ${T('support.emergency')} <a href="tel:116"><strong>116</strong></a></div>`;
@@ -688,6 +697,7 @@ screens.more = () => {
     ['check', 'shield', 'home.check', 'home.check.sub'],
     ['order', 'gavel', 'home.order', 'home.order.sub'],
     ['help', 'phone', 'home.help', 'home.help.sub'],
+    ['nearby', 'nearby', 'home.nearby', 'home.nearby.sub'],
     ['learn', 'book', 'home.learn', 'home.learn.sub'],
     ['settings', 'settings', 'home.settings', 'settings.sub'],
   ];
@@ -869,6 +879,7 @@ screens.help = () => {
       : `<button type="button" class="btn wide" data-go="settings">${icon('plus', 18)} ${T('help.sosSetup')}</button>`}
     <div id="sosMsg"></div>
     <button type="button" class="btn primary wide" data-go="newcase">${icon('support', 18)} ${T('urgent.chat')}</button>
+    <button type="button" class="btn wide" data-go="nearby">${icon('nearby', 18)} ${T('help.nearby')}</button>
     <ul class="services">
       ${services.map((s) => `
         <li class="card service">
@@ -896,6 +907,146 @@ function sendSOS() {
   if (!navigator.geolocation) return send(null);
   navigator.geolocation.getCurrentPosition(send, () => send(null), { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
 }
+
+// ---------- nearby (Bluetooth, no network) ----------
+const meshAlias = () => ident()?.alias || t('nearby.friend');
+
+function meshMsg(m) {
+  const where = m.lat != null
+    ? `<p class="small"><a href="https://maps.google.com/?q=${m.lat.toFixed(5)},${m.lng.toFixed(5)}" target="_blank" rel="noopener">${T('nearby.location')}: ${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</a></p>`
+    : '';
+  return `<div class="mesh-msg ${m.type === 'sos' ? 'sos' : ''}">
+      <div class="post-head">${avatar(m.alias, 'small')}
+        <div class="post-meta"><strong>${esc(m.alias)}${m.mine ? ` <span class="you">${T('feed.you')}</span>` : ''}</strong>
+        <span class="muted small">${m.type === 'sos' ? '<b class="sos-tag">SOS</b> · ' : ''}${esc(ago(m.ts))}</span></div>
+      </div>
+      <p class="post-body">${esc(m.body)}</p>${where}
+    </div>`;
+}
+
+function paintNearby() {
+  if (!$('#meshState')) return;
+  const { running, peers } = mesh.state();
+  $('#meshDot').className = `dot ${running ? (peers ? 'on' : 'wait') : ''}`;
+  $('#meshState').textContent = !running ? t('nearby.statusOff') : peers ? t('nearby.statusPeers', { n: peers }) : t('nearby.statusSearching');
+  $('#meshToggle').textContent = running ? t('nearby.turnOff') : t('nearby.turnOn');
+  $('#meshToggle').className = `btn ${running ? '' : 'primary'}`;
+  $('#meshList').innerHTML = mesh.messages.length ? mesh.messages.map(meshMsg).join('') : `<div class="empty">${T('nearby.empty')}</div>`;
+}
+
+function showMeshAlert(m) {
+  if (appEl.hidden || $('#meshList')) return;
+  $('#meshAlert')?.remove();
+  appEl.insertAdjacentHTML('afterbegin', `
+    <div id="meshAlert" class="mesh-alert" role="alert">${icon('alert', 20)}
+      <span>${T('nearby.sosFrom', { name: m.alias })}</span>
+      <button type="button" class="btn" id="meshAlertOpen">${T('nearby.open')}</button>
+    </div>`);
+  $('#meshAlertOpen').addEventListener('click', () => { $('#meshAlert')?.remove(); go('nearby'); });
+}
+
+mesh.on((type, data) => {
+  if (type === 'message' && data.type === 'sos' && !data.mine) showMeshAlert(data);
+  if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(t('nearby.error', { msg: data }), 'warn');
+  paintNearby();
+});
+
+async function startMesh() {
+  if (mesh.state().running) return true;
+  keepOpen = true; // the permission pop-up must not lock the app
+  try {
+    await mesh.start();
+    return true;
+  } catch (err) {
+    const msg = String(err?.message || err || '');
+    if ($('#meshErr')) $('#meshErr').innerHTML = notice(/permission/i.test(msg) ? t('nearby.denied') : t('nearby.error', { msg }), 'warn');
+    return false;
+  } finally {
+    setTimeout(() => { keepOpen = false; }, 1000);
+  }
+}
+
+function currentPosition() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    keepOpen = true;
+    const done = (p) => { setTimeout(() => { keepOpen = false; }, 1000); resolve(p); };
+    navigator.geolocation.getCurrentPosition(done, () => done(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 120000 });
+  });
+}
+
+screens.nearby = () => {
+  if (!mesh.supported()) {
+    view.innerHTML = `${back('more')}<h1>${T('nearby.title')}</h1><p class="lead">${T('nearby.intro')}</p>${notice(t('nearby.appOnly'), 'info')}`;
+    return;
+  }
+  view.innerHTML = `
+    ${back('more')}
+    <h1>${T('nearby.title')}</h1>
+    <p class="muted">${T('nearby.intro')}</p>
+    <div class="card mesh-status">
+      <span class="dot" id="meshDot" aria-hidden="true"></span>
+      <span id="meshState" class="mesh-state" aria-live="polite"></span>
+      <button type="button" class="btn" id="meshToggle"></button>
+    </div>
+    <div id="meshErr"></div>
+    <div class="card sos-card">
+      <button type="button" class="btn danger wide" id="meshSos">${icon('alert', 18)} ${T('nearby.sos')}</button>
+      <p class="muted small">${T('nearby.sosHint')}</p>
+      <div id="sosNote"></div>
+    </div>
+    <h2>${T('nearby.chat')}</h2>
+    <p class="hint">${icon('lock', 14)} ${T('nearby.anon', { name: meshAlias() })}</p>
+    <div id="meshList" class="mesh-list" aria-live="polite"></div>
+    <form id="meshForm" class="chat-form">
+      <textarea id="meshText" rows="1" maxlength="500" placeholder="${T('nearby.placeholder')}"></textarea>
+      <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
+    </form>`;
+  paintNearby();
+
+  $('#meshToggle').addEventListener('click', async () => {
+    $('#meshErr').innerHTML = '';
+    if (mesh.state().running) await mesh.stop();
+    else await startMesh();
+    paintNearby();
+  });
+
+  $('#meshSos').addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    $('#meshErr').innerHTML = '';
+    $('#sosNote').innerHTML = spinner(t('sos.locating'));
+    try {
+      if (!(await startMesh())) { $('#sosNote').innerHTML = ''; return; }
+      const pos = await currentPosition();
+      await mesh.send({
+        type: 'sos', alias: meshAlias(), body: t('nearby.sosBody'),
+        lat: pos ? Number(pos.coords.latitude.toFixed(5)) : null, lng: pos ? Number(pos.coords.longitude.toFixed(5)) : null,
+      });
+      const live = mesh.state().peers > 0;
+      if ($('#sosNote')) $('#sosNote').innerHTML = notice(live ? t('nearby.sosSent') : t('nearby.sosQueued'), live ? 'ok' : 'info');
+    } catch (err) {
+      if ($('#sosNote')) $('#sosNote').innerHTML = notice(t('nearby.error', { msg: String(err?.message || '') }), 'warn');
+    } finally {
+      busy = false;
+    }
+  });
+
+  $('#meshText').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#meshForm').requestSubmit(); }
+  });
+  $('#meshForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#meshText');
+    const text = input.value.trim();
+    if (!text) return;
+    if (!(await startMesh())) return;
+    input.value = '';
+    try { await mesh.send({ type: 'msg', alias: meshAlias(), body: text }); } catch (err) {
+      $('#meshErr').innerHTML = notice(t('nearby.error', { msg: String(err?.message || '') }), 'warn');
+    }
+  });
+};
 
 // ---------- learn ----------
 screens.learn = () => {
@@ -1039,6 +1190,6 @@ function stopDictation() {
 
 // ---------- start ----------
 loadContent();
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !mesh.isNative()) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

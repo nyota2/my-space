@@ -1,10 +1,13 @@
 // Talks to our own server (/api/...), which talks to CAIMEX. The key never reaches the phone.
+// Inside the Android app the pages are local, so API calls go to the online server.
+const BASE = window.Capacitor?.isNativePlatform?.() ? (window.MY_SPACE_API || '') : '';
+
 export async function api(name, body, timeoutMs = 60000) {
   if (!navigator.onLine) throw { code: 'offline' };
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    const res = await fetch(`/api/${name}`, {
+    const res = await fetch(`${BASE}/api/${name}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),

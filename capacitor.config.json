@@ -1,0 +1,8 @@
+{
+  "appId": "zw.co.ottotech.myspace",
+  "appName": "Calculator",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}

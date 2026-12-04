@@ -3,3 +3,7 @@ node_modules/
 .env.local
 .vercel/
 data/
+www/
+android/app/build/
+android/build/
+android/.gradle/

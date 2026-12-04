@@ -28,7 +28,7 @@ const TYPES = {
   '.png': 'image/png',
   '.ico': 'image/x-icon',
 };
-const PRIVATE = /^[\\/](api|scripts|node_modules|data|supabase)[\\/]|^[\\/](server\.mjs|package\.json)$|[\\/]\.|\.md$/i;
+const PRIVATE = /^[\\/](api|scripts|node_modules|data|supabase|android|www)[\\/]|^[\\/](server\.mjs|package\.json|package-lock\.json|capacitor\.config\.json)$|[\\/]\.|\.md$/i;
 
 function addHelpers(res) {
   res.status = (code) => { res.statusCode = code; return res; };
