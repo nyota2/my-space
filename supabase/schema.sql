@@ -78,3 +78,8 @@ alter table hears enable row level security;
 alter table reports enable row level security;
 alter table cases enable row level security;
 alter table messages enable row level security;
+
+-- Only the server's service role may use these tables. The public (anon) key gets nothing.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on posts, replies, hears, reports, cases, messages to service_role;
+revoke all on posts, replies, hears, reports, cases, messages from anon, authenticated;

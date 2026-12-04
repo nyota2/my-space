@@ -2,6 +2,9 @@
 
 An anonymous community and safety app for girls in Zimbabwe, hidden behind a working calculator. Girls share what they are going through under a random name, read and support each other, talk privately to trained responders, and keep an encrypted journal that turns into evidence and a protection order draft. AI help in Shona, Ndebele and English.
 
+**Live app:** https://my-space-xi-nine.vercel.app  
+**Android app:** [Calculator-MySpace.apk](https://github.com/nyota2/my-space/releases/latest)
+
 Team **OTTO Bots**, Econet E-Novate Hackathon 2026 (Tertiary). Who does what: see [TEAM.md](TEAM.md).
 
 ## Features

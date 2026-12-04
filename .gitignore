@@ -7,3 +7,6 @@ www/
 android/app/build/
 android/build/
 android/.gradle/
+
+.vercel
+.env*
