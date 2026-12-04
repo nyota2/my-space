@@ -1,43 +1,171 @@
 {
   "_help": "Shalom: these are short starter lessons. Check every fact against a trusted source (the Domestic Violence Act [Chapter 5:16], Musasa, Childline, the Judicial Service Commission), improve the wording, add Shona and Ndebele, and add new topics. Write each source in 'sources'. Also confirm the orderSteps and whether applying costs anything.",
+  "_todo": "Shalom: still to confirm by phone with a clerk of court or ZWLA: whether applying for a protection order costs anything. Do not add a cost or say 'free' until confirmed.",
   "topics": [
     {
       "id": "not_your_fault",
-      "title": { "en": "Abuse is never your fault", "sn": "", "nd": "" },
-      "body": { "en": "Nothing you wear, say or do makes abuse okay. The person who hurts you is responsible for their actions. You deserve to be safe and respected at home, at school, in relationships and online.", "sn": "", "nd": "" },
-      "sources": []
+      "title": {
+        "en": "Abuse is never your fault",
+        "sn": "Kushungurudzwa hakumbori mhosva yako",
+        "nd": "Ukuhlukunyezwa akusoze kube yicala lakho"
+      },
+      "body": {
+        "en": "Nothing you wear, say or do makes abuse okay. The person who hurts you is responsible for their actions. You deserve to be safe and respected at home, at school, in relationships and online.",
+        "sn": "Hapana chaunopfeka, chaunotaura kana chaunoita chinoita kuti kushungurudzwa kuve kwakanaka. Munhu anokukuvadza ndiye ane mhosva yezvaanoita. Unofanira kuchengeteka nekuremekedzwa kumba, kuchikoro, muhukama nepainternet.",
+        "nd": "Kakukho okugqokayo, okutshoyo loba okwenzayo okwenza ukuhlukunyezwa kulunge. Umuntu okulimazayo nguye olecala ngalokho akwenzayo. Ufanele ukuphepha lokuhlonitshwa ekhaya, esikolo, ebudlelwaneni le-inthanethi."
+      },
+      "sources": [
+        "Musasa Project",
+        "Childline Zimbabwe"
+      ]
     },
     {
       "id": "what_is_abuse",
-      "title": { "en": "What counts as abuse?", "sn": "", "nd": "" },
-      "body": { "en": "Abuse is not only hitting. It can be physical (hitting, pushing, choking), sexual (any sexual act you did not freely agree to), emotional (insults, threats, humiliation), economic (taking or controlling your money, food or school fees) and online (threats, stalking, or sharing private photos).", "sn": "", "nd": "" },
-      "sources": []
+      "title": {
+        "en": "What counts as abuse?",
+        "sn": "Kushungurudzwa chii?",
+        "nd": "Yikuphi ukuhlukunyezwa?"
+      },
+      "body": {
+        "en": "Abuse is not only hitting. It can be physical (hitting, pushing, choking), sexual (any sexual act you did not freely agree to), emotional (insults, threats, humiliation), economic (taking or controlling your money, food or school fees) and online (threats, stalking, or sharing private photos).",
+        "sn": "Kushungurudzwa hakusi kurohwa chete. Kunogona kuva kwemuviri (kurohwa, kusundwa, kudzipwa), kwepabonde (chero zvepabonde zvausina kubvuma nemoyo wese), kwepfungwa (kutukwa, kutyisidzirwa, kunyadziswa), kwemari (kutorerwa kana kutongwa mari yako, chikafu kana mari yechikoro) nepainternet (kutyisidzirwa, kuteverwa, kana kuparadzirwa mifananidzo yakavanzika).",
+        "nd": "Ukuhlukunyezwa akusikho ukutshaywa kuphela. Kungaba ngokomzimba (ukutshaywa, ukududulwa, ukuminyaniswa), ngokocansini (loba yikuphi okocansini ongavumanga kukho ngokukhululeka), ngokomoya (ukuthukwa, ukusongelwa, ukuyangiswa), ngokwemali (ukuthathelwa kumbe ukulawulwa imali yakho, ukudla loba imali yesikolo) lake-inthanethi (ukusongelwa, ukulandelwa, loba ukusatshalaliswa kwemifanekiso eyimfihlo)."
+      },
+      "sources": [
+        "Domestic Violence Act [Chapter 5:16], section 3 (definition of domestic violence), zimlii.org"
+      ]
     },
     {
       "id": "consent",
-      "title": { "en": "Your body, your choice", "sn": "", "nd": "" },
-      "body": { "en": "Consent means freely saying yes. Being scared, pressured, drunk, asleep or offered money or gifts is not consent. You can say no at any time, even to a boyfriend or husband.", "sn": "", "nd": "" },
-      "sources": []
+      "title": {
+        "en": "Your body, your choice",
+        "sn": "Muviri wako, sarudzo yako",
+        "nd": "Umzimba wakho, ukukhetha kwakho"
+      },
+      "body": {
+        "en": "Consent means freely saying yes. Being scared, pressured, drunk, asleep or offered money or gifts is not consent. You can say no at any time, even to a boyfriend or husband. In Zimbabwe the age of consent is 18.",
+        "sn": "Kubvuma zvinoreva kuti \"hongu\" nemoyo wese. Kutya, kumanikidzwa, kudhakwa, kurara kana kupiwa mari kana zvipo hakusi kubvuma. Unogona kuramba chero nguva, kunyange kumukomana wako kana murume wako. MuZimbabwe zera rekubvuma makore 18.",
+        "nd": "Ukuvuma kutsho ukuthi \"yebo\" ngokukhululeka. Ukwesaba, ukucindezelwa, ukudakwa, ukulala loba ukunikwa imali kumbe izipho akusikho ukuvuma. Ungala nini lanini, lakusoka lakho kumbe umkakho. EZimbabwe iminyaka yokuvuma yi-18."
+      },
+      "sources": [
+        "Constitutional Court of Zimbabwe ruling, 24 May 2022 (age of consent raised to 18), reported by World Vision Zimbabwe"
+      ]
     },
     {
       "id": "protection_order",
-      "title": { "en": "What is a protection order?", "sn": "", "nd": "" },
-      "body": { "en": "Under Zimbabwe's Domestic Violence Act, you can ask the Magistrates Court for a protection order against a family member, partner or someone you live with who abuses you. The order can tell them to stop the abuse, stay away from you and stop contacting you. If they break it, they can be arrested.", "sn": "", "nd": "" },
-      "sources": []
+      "title": {
+        "en": "What is a protection order?",
+        "sn": "Protection order chii?",
+        "nd": "Yini i-protection order?"
+      },
+      "body": {
+        "en": "Under Zimbabwe's Domestic Violence Act, you can ask the Magistrates Court for a protection order against a family member, partner or someone you live with who abuses you. The order can tell them to stop the abuse, stay away from you and stop contacting you. If you are in danger, the court can give an interim (temporary) order quickly, and a warrant of arrest is issued with it. If they break the order, they can be arrested.",
+        "sn": "Pasi peDomestic Violence Act yeZimbabwe, unogona kukumbira Dare reMagistrate protection order kune nhengo yemhuri, mudiwa kana munhu waunogara naye anokushungurudza. Order iyi inogona kumuudza kuti amire kukushungurudza, aite kure newe uye arege kukubata. Kana uri munjodzi, dare rinogona kukurumidza kupa order yechinguvana (interim), ichiuya negwaro rekusungwa. Akatyora order, anogona kusungwa.",
+        "nd": "Ngaphansi kwe-Domestic Violence Act yeZimbabwe, ungacela iNkantolo kaMantshi i-protection order ngomuntu wemuli, isithandwa loba umuntu ohlala laye okuhlukumezayo. I-order le ingamtshela ukuthi ayekele ukuhlukumeza, ahlale khatshana lawe njalo ayekele ukuxhumana lawe. Nxa usengozini, inkantolo ingakupha i-order yesikhatshana (interim) ngokuphangisa, ihambe lencwadi yokubotshwa. Nxa eyephula i-order, angabotshwa."
+      },
+      "sources": [
+        "Domestic Violence Act [Chapter 5:16], sections 7 to 11, zimlii.org",
+        "Pindula: Protection Order in Zimbabwe"
+      ]
     },
     {
       "id": "online",
-      "title": { "en": "If someone threatens to share your photos", "sn": "", "nd": "" },
-      "body": { "en": "Do not pay and do not send more photos. Take screenshots of the messages and the account, then block and report the account. Tell an adult you trust. This is a crime, and it is not your fault.", "sn": "", "nd": "" },
-      "sources": []
+      "title": {
+        "en": "If someone threatens to share your photos",
+        "sn": "Kana munhu achityisidzira kuparadzira mifananidzo yako",
+        "nd": "Nxa umuntu esongela ukusabalalisa imifanekiso yakho"
+      },
+      "body": {
+        "en": "Do not pay and do not send more photos. Take screenshots of the messages and the account, then block and report the account. Tell an adult you trust. This is a crime, and it is not your fault.",
+        "sn": "Usabhadhara uye usatumira imwe mifananidzo. Tora ma-screenshot emameseji neakaundi, wobva wavhara nekureporta akaundi iyoyo. Udza munhu mukuru waunovimba naye. Imhosva, uye haisi mhosva yako.",
+        "nd": "Ungabhadali njalo ungathumeli eminye imifanekiso. Thatha ama-screenshot emilayezo le-akhawunti, ubusuyivala uyibike i-akhawunti leyo. Tshela umuntu omdala omethembayo. Leli yicala, njalo akusilo icala lakho."
+      },
+      "sources": [
+        "Childline Zimbabwe"
+      ]
+    },
+    {
+      "id": "child_marriage",
+      "title": {
+        "en": "Child marriage is against the law",
+        "sn": "Kuroora kana kuroorwa uri mwana hazvibvumirwi nemutemo",
+        "nd": "Ukwendiswa usengumntwana kuphambene lomthetho"
+      },
+      "body": {
+        "en": "In Zimbabwe nobody can marry before 18, including in a customary marriage or after lobola. It is a crime to marry off a child, and parents or guardians who arrange it can be prosecuted. If you are being pressured to marry, you can call Childline on 116 or report to the police Victim Friendly Unit.",
+        "sn": "MuZimbabwe hapana anobvumirwa kuroora kana kuroorwa asati asvitsa makore 18, kusanganisira muchato wechivanhu kana mushure meroora. Imhosva kuroodza mwana, uye vabereki kana vachengeti vanozviita vanogona kusungwa. Kana uri kumanikidzwa kuroorwa, fonera Childline pa116 kana kureporta kuVictim Friendly Unit yemapurisa.",
+        "nd": "EZimbabwe akulamuntu ovunyelwe ukwenda loba ukuthatha engakafiki iminyaka eyi-18, kugoqela umtshado wesintu loba ngemva kwamalobolo. Kulicala ukwendisa umntwana, njalo abazali kumbe abalondolozi abakwenzayo bangabotshwa. Nxa ucindezelwa ukuthi wendele, fonela i-Childline ku-116 kumbe ubike ku-Victim Friendly Unit yamapholisa."
+      },
+      "sources": [
+        "Marriages Act [Chapter 5:15], 2022, minimum age 18 (Pindula Marriages Act Factsheet; UNICEF Zimbabwe)",
+        "Constitutional Court of Zimbabwe, Mudzuru case, January 2016"
+      ]
+    },
+    {
+      "id": "after_rape",
+      "title": {
+        "en": "Getting medical help after rape",
+        "sn": "Kuwana rubatsiro rwekurapwa mushure mekubatwa chibharo",
+        "nd": "Ukuthola usizo lokwelatshwa ngemva kokudlwengulwa"
+      },
+      "body": {
+        "en": "Go to a clinic, hospital or the Adult Rape Clinic as soon as you can, ideally within 72 hours. Medicine (PEP) can prevent HIV, and emergency contraception can prevent pregnancy. Try not to wash or change clothes first if you may report it, because this keeps evidence. Even after 72 hours, you can still get care and support.",
+        "sn": "Enda kukiriniki, kuchipatara kana kuAdult Rape Clinic nekukurumidza, zviri nani mukati memaawa 72. Mushonga (PEP) unogona kudzivirira HIV, uye mapiritsi ekudzivirira pamuviri anogona kudzivirira kubata pamuviri. Edza kusageza kana kuchinja hembe kana uchida kureporta, nokuti izvi zvinochengetedza humbowo. Kunyangwe mushure memaawa 72, uchiri kugona kubatsirwa.",
+        "nd": "Hamba ekliniki, esibhedlela kumbe e-Adult Rape Clinic ngokuphangisa, kungcono phakathi kwamahora angu-72. Umuthi (PEP) ungavikela i-HIV, njalo amaphilisi aphuthumayo angavikela ukuthatha isisu. Zama ukungageza loba ukuntshintsha izigqoko nxa ungabika, ngoba lokhu kugcina ubufakazi. Langemva kwamahora angu-72, usengasizakala."
+      },
+      "sources": [
+        "Adult Rape Clinic, Parirenyatwa Hospital (The Herald, 'Rape victims urged to report early for PEP')",
+        "UK government guidance: Zimbabwe information for victims of rape and sexual assault"
+      ]
+    },
+    {
+      "id": "help_report",
+      "title": {
+        "en": "Reporting to the police",
+        "sn": "Kureporta kumapurisa",
+        "nd": "Ukubika emapholiseni"
+      },
+      "body": {
+        "en": "Every police station is meant to have a Victim Friendly Unit, with officers trained to help survivors of abuse and sexual violence. You can ask to speak to a Victim Friendly officer. You can bring a trusted adult with you.",
+        "sn": "Chiteshi chemapurisa chimwe nechimwe chinofanira kuva neVictim Friendly Unit, ine mapurisa akadzidziswa kubatsira vakashungurudzwa nevakabatwa chibharo. Unogona kukumbira kutaura nemupurisa weVictim Friendly. Unogona kuenda nemunhu mukuru waunovimba naye.",
+        "nd": "Isiteshi samapholisa ngasinye kufanele sibe le-Victim Friendly Unit, elamapholisa aqeqeshelwe ukusiza abahlukunyezwayo labadlwengulweyo. Ungacela ukukhuluma lepholisa le-Victim Friendly. Ungahamba lomuntu omdala omethembayo."
+      },
+      "sources": [
+        "UN Women Global Database: Zimbabwe country snapshot (Victim Friendly Units at police stations)",
+        "UK government guidance: Zimbabwe information for victims of rape and sexual assault"
+      ]
     }
   ],
   "orderSteps": [
-    { "en": "Go to the clerk of the court at your nearest Magistrates Court. Ask for help to apply for a protection order.", "sn": "", "nd": "" },
-    { "en": "Take this draft, your ID or birth certificate if you have it, and any evidence: photos, screenshots, a medical report or clinic card.", "sn": "", "nd": "" },
-    { "en": "If you are in danger now, ask whether the court can give an interim (temporary) order quickly.", "sn": "", "nd": "" },
-    { "en": "If you are under 18, a parent, guardian, social worker, police officer or another trusted adult can help you apply.", "sn": "", "nd": "" },
-    { "en": "Keep a copy of the order with you at all times. If the person breaks it, report it to the police.", "sn": "", "nd": "" }
+    {
+      "en": "Go to the clerk of the court at your nearest Magistrates Court. Ask for help to apply for a protection order.",
+      "sn": "Enda kuna clerk of court paDare reMagistrate riri pedyo newe. Kumbira rubatsiro rwekunyorera protection order.",
+      "nd": "Hamba ku-clerk of court eNkantolo kaMantshi eseduze lawe. Cela usizo lokufaka isicelo se-protection order."
+    },
+    {
+      "en": "Take this draft, your ID or birth certificate if you have it, and any evidence: photos, screenshots, a medical report or clinic card.",
+      "sn": "Tora gwaro iri, chitupa kana gwaro rekuzvarwa kana uinaro, nehumbowo chero hupi: mifananidzo, ma-screenshot, gwaro rechiremba kana kadhi rekiriniki.",
+      "nd": "Thatha lombhalo, i-ID loba isitifiketi sokuzalwa nxa ulaso, lobufakazi bonke: imifanekiso, ama-screenshot, umbiko kadokotela loba ikhadi lekliniki."
+    },
+    {
+      "en": "If you are in danger now, ask whether the court can give an interim (temporary) order quickly. An application can be made outside normal court hours.",
+      "sn": "Kana uri munjodzi izvozvi, bvunza kana dare richigona kukurumidza kupa order yechinguvana (interim). Unogona kunyorera kunze kwemaawa enguva dzose edare.",
+      "nd": "Nxa usengozini khathesi, buza ukuthi inkantolo ingakupha i-order yesikhatshana (interim) ngokuphangisa yini. Isicelo singenziwa ngaphandle kwamahora ajwayelekileyo enkantolo."
+    },
+    {
+      "en": "If you are under 18, a parent, guardian, social worker, police officer or another trusted adult can help you apply.",
+      "sn": "Kana uri pasi pemakore 18, mubereki, muchengeti, mushandi wezvemagariro, mupurisa kana mumwe munhu mukuru waunovimba naye anogona kukubatsira kunyorera.",
+      "nd": "Nxa ungaphansi kweminyaka eyi-18, umzali, umlondolozi, isisebenzi senhlalakahle, ipholisa loba omunye umuntu omdala omethembayo angakusiza ukufaka isicelo."
+    },
+    {
+      "en": "Keep a copy of the order with you at all times. If the person breaks it, report it to the police.",
+      "sn": "Gara uine kopi yeorder newe nguva dzose. Kana munhu akaityora, reporta kumapurisa.",
+      "nd": "Hlala ulekhophi ye-order lawe ngazo zonke izikhathi. Nxa umuntu eyephula, bika emapholiseni."
+    }
   ],
-  "orderDisclaimer": { "en": "This is a draft to help you, not legal advice. The clerk of the court will help you complete the official form.", "sn": "", "nd": "" }
+  "orderDisclaimer": {
+    "en": "This is a draft to help you, not legal advice. The clerk of the court will help you complete the official form.",
+    "sn": "Iri igwaro rekukubatsira, harisi zano remutemo. Clerk of court achakubatsira kuzadza fomu chaiyo.",
+    "nd": "Lo ngumbhalo wokukusiza, akusiso iseluleko sezomthetho. U-clerk of court uzakusiza ukugcwalisa ifomu esemthethweni."
+  }
 }
