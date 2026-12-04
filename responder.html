@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>My Space - Responders</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responder.css">
+</head>
+<body class="in-app">
+  <header class="bar">
+    <span class="brand">My Space <small>Responders</small></span>
+    <button class="exit" id="signOut" type="button" hidden>Sign out</button>
+  </header>
+
+  <main class="view wide-view" id="root">
+    <form id="login" class="card login">
+      <h1>Responder sign in</h1>
+      <p class="muted small">For trained responders only. Girls are shown only by their random name.</p>
+      <label class="field">Responder key
+        <input id="key" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn primary wide" type="submit">Sign in</button>
+      <p class="notice warn" id="loginErr" hidden></p>
+    </form>
+
+    <section id="dash" hidden>
+      <div class="seg" role="tablist">
+        <button class="seg-btn on" data-pane="cases" type="button">Conversations <b id="casesBadge"></b></button>
+        <button class="seg-btn" data-pane="queue" type="button">Moderation <b id="queueBadge"></b></button>
+      </div>
+
+      <div id="pane-cases" class="split">
+        <aside class="case-list" id="caseList"></aside>
+        <section class="case-view" id="caseView"><p class="empty">Choose a conversation.</p></section>
+      </div>
+
+      <div id="pane-queue" hidden>
+        <h2>Urgent posts</h2>
+        <p class="muted small">Visible posts the review marked as urgent danger. Consider reaching out through a support conversation or hiding them.</p>
+        <div id="urgentList"></div>
+        <h2>Waiting for review</h2>
+        <p class="muted small">Posts and replies held by the review or hidden after reports.</p>
+        <div id="pendingList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/responder.js"></script>
+</body>
+</html>

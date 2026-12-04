@@ -5,10 +5,12 @@ Devpost deadline: **Tuesday 8 December 2026, 2:00 PM**. We submit by 10:00 AM.
 
 | Area | Owner |
 |---|---|
-| App screens, calculator disguise, encryption, SOS | Bismark |
+| App screens, community feed, support chat, responder dashboard | Bismark |
+| Calculator disguise, encryption, SOS | Bismark |
 | CAIMEX connection and AI prompts (`api/`) | Bismark |
 | Everything in `content/` (what the user reads) | Shalom |
 | Test stories and testing | Shalom |
+| Seed posts for the demo feed, playing the responder in the demo | Shalom |
 | Devpost write-up, slides, backup video, pitch | Shalom |
 | Deploying online, demo phone set-up | Bismark |
 
@@ -34,26 +36,28 @@ All your files are in the `content` folder. The app reads them automatically, so
 ### Saturday 5 December
 3. **`content/strings.json`:** translate every English line into Shona (`sn`) and Ndebele (`nd`). Keep `{name}` exactly as it is.
 4. **`content/rights.json`:** check each lesson against a trusted source and write the source in `sources`. Improve the wording, add translations, and add 2 or 3 new lessons (for example "Early marriage is illegal" or "Getting medical help after rape"). Confirm the protection order steps (`orderSteps`) and whether applying costs anything.
-5. **Test stories:** write 5 made-up stories (made-up names, no real people), 5 to 8 sentences each. Cover abuse at home, at school, online threats to share photos, pressure to marry early, and one low-risk question. Save them as `test-stories.md`.
+5. **Demo feed:** write 8 to 10 short, realistic posts (made-up, no real names, places or schools) and 2 or 3 kind replies for each, across the topics Home, School, Relationships, Online and Body and health. We post them before the demo so the feed is not empty.
+6. **Test stories:** write 5 made-up stories (made-up names, no real people), 5 to 8 sentences each. Cover abuse at home, at school, online threats to share photos, pressure to marry early, and one low-risk question. Save them as `test-stories.md`.
 
 ### Sunday 6 December
-6. **Testing:** use each test story in the app: Talk to Sisi, the danger check, the journal and the protection order. List anything confusing, wrong or broken, with screenshots, under **Issues** on GitHub.
+7. **Testing:** use each test story in the app: the community feed (post, reply, "I hear you", report), Support chat, Talk to Sisi, the danger check, the journal and the protection order. Open `/responder.html` on a laptop (Bismark gives you the responder key privately) and answer the Support chats and approve held posts. List anything confusing, wrong or broken, with screenshots, under **Issues** on GitHub.
 
 ### Monday 7 December
-7. **Devpost write-up:** use the headings Inspiration / What it does / How we built it / Challenges / What we learned / What's next / Who did what. Say who faces the problem, how they handle it today and what My Space helps them do. Credit CAIMEX and every tool we used.
-8. **Slides (5):** Problem, Solution, Demo flow, Safety, Impact and next steps.
-9. **Backup demo video (2 to 3 minutes),** in case the live demo fails.
+8. **Devpost write-up:** use the headings Inspiration / What it does / How we built it / Challenges / What we learned / What's next / Who did what. Say who faces the problem, how they handle it today and what My Space helps them do. Credit CAIMEX and every tool we used.
+9. **Slides (5):** Problem, Solution, Demo flow, Safety, Impact and next steps.
+10. **Backup demo video (2 to 3 minutes),** in case the live demo fails.
 
 ### Tuesday 8 December
-10. Rehearse the pitch twice with Bismark before the Expo.
+11. Rehearse the pitch twice with Bismark before the Expo.
 
 ---
 
 ## Demo script (3 minutes)
 
-1. **(30 seconds)** "Tariro is 17. Her uncle checks her phone…" Show the calculator.
-2. **(30 seconds)** Type the code, then `=`. My Space opens. Ask Sisi a question in Shona.
-3. **(45 seconds)** Danger check: show the high-risk result and the safety plan.
-4. **(45 seconds)** Speak a journal entry, show the dated record, then the protection order draft.
-5. **(15 seconds)** Tap Exit: it's a calculator again.
-6. **(15 seconds)** "My Space turns silence into evidence."
+1. **(20 seconds)** "Tariro is 17. Her uncle checks her phone…" Show the calculator.
+2. **(40 seconds)** Type the code, then `=`. The community feed opens: girls sharing under random names. Tariro posts her story; Sisi replies at once and another girl replies.
+3. **(40 seconds)** Support tab: she messages Musasa. Shalom, on the responder dashboard, replies live.
+4. **(40 seconds)** Journal: speak an entry, show the dated record, then the protection order draft.
+5. **(20 seconds)** More, then Am I safe?: the high-risk result and safety plan.
+6. **(10 seconds)** Tap Exit: it's a calculator again.
+7. **(10 seconds)** "My Space: nobody knows who you are, but you are never alone."

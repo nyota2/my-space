@@ -1,18 +1,23 @@
 import * as vault from './vault.js';
 import { Calculator } from './calculator.js';
 import { api, friendlyError } from './api.js';
+import { icon } from './icons.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
+const randomKey = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 const calcEl = $('#calc');
 const appEl = $('#app');
 const view = $('#view');
+const tabsEl = $('#tabs');
 const content = {};
 let lang = 'en';
 let busy = false;
 let keepOpen = false;
+let timer = null;
+let currentTab = 'community';
 
 // ---------- content and language ----------
 async function loadContent() {
@@ -35,27 +40,40 @@ function fmtDate(iso) {
   try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
   catch { return iso; }
 }
+function ago(iso) {
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return t('time.now');
+  if (s < 3600) return t('time.min', { n: Math.floor(s / 60) });
+  if (s < 86400) return t('time.hour', { n: Math.floor(s / 3600) });
+  if (s < 604800) return t('time.day', { n: Math.floor(s / 86400) });
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+const initials = (alias) => alias.split(' ').slice(0, 2).map((w) => w[0]).join('');
+const avatar = (alias, cls = '') => `<span class="avatar ${cls}" aria-hidden="true">${esc(initials(alias))}</span>`;
 
 // ---------- open, exit and lock ----------
 const calc = new Calculator(calcEl, async (code) => {
   const ok = await vault.unlock(code);
-  if (ok) openApp();
+  if (ok) await openApp();
   return ok;
 });
 
-function openApp() {
-  lang = vault.get().settings?.lang || 'en';
-  document.documentElement.lang = lang === 'en' ? 'en' : lang;
-  $('#homeBtn').textContent = 'My Space';
+async function openApp() {
+  const d = vault.get();
+  if (!d.identity?.key) await vault.update((v) => { v.identity = { key: randomKey(), alias: '' }; });
+  lang = d.settings?.lang || 'en';
+  document.documentElement.lang = lang;
   $('#exitBtn').textContent = t('exit');
   calcEl.hidden = true;
   appEl.hidden = false;
   document.body.classList.add('in-app');
-  document.querySelector('meta[name="theme-color"]').content = '#6b3fa0';
-  go('home');
+  document.querySelector('meta[name="theme-color"]').content = '#ffffff';
+  renderTabs();
+  go('community');
 }
 
 function quickExit() {
+  stopTimer();
   stopDictation();
   vault.lock();
   busy = false;
@@ -63,13 +81,13 @@ function quickExit() {
   appEl.hidden = true;
   calcEl.hidden = false;
   document.body.classList.remove('in-app');
-  document.querySelector('meta[name="theme-color"]').content = '#1c1c1e';
+  document.querySelector('meta[name="theme-color"]').content = '#000000';
   calc.reset();
   window.scrollTo(0, 0);
 }
 
 $('#exitBtn').addEventListener('click', quickExit);
-$('#homeBtn').addEventListener('click', () => go('home'));
+$('#homeBtn').addEventListener('click', () => go('community'));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !appEl.hidden) quickExit(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !appEl.hidden && !keepOpen) quickExit(); });
 window.addEventListener('beforeprint', () => { keepOpen = true; });
@@ -80,21 +98,42 @@ window.addEventListener('devicemotion', (e) => {
   if (appEl.hidden) return;
   const a = e.accelerationIncludingGravity;
   if (!a || a.x == null) return;
-  const g = Math.hypot(a.x, a.y, a.z);
-  if (g > 28) {
-    const now = Date.now();
-    if (now - lastShake < 900) quickExit();
-    lastShake = now;
+  if (Math.hypot(a.x, a.y, a.z) > 28) {
+    const n = Date.now();
+    if (n - lastShake < 900) quickExit();
+    lastShake = n;
   }
 });
 
 // ---------- navigation ----------
-const screens = { home, talk, check, journal, entry, record, order, help, learn, settings };
+const TABS = ['community', 'sisi', 'journal', 'support', 'more'];
+const TAB_OF = {
+  community: 'community', compose: 'community', post: 'community',
+  sisi: 'sisi',
+  journal: 'journal', entry: 'journal', record: 'journal',
+  support: 'support', newcase: 'support', conversation: 'support',
+  more: 'more', check: 'more', order: 'more', help: 'more', learn: 'more', settings: 'more',
+};
 
+function renderTabs() {
+  tabsEl.innerHTML = TABS.map((k) => `
+    <button type="button" class="tab ${k === currentTab ? 'active' : ''}" data-tab="${k}" aria-current="${k === currentTab ? 'page' : 'false'}">
+      ${icon(k)}<span>${T(`tab.${k}`)}</span>
+    </button>`).join('');
+}
+tabsEl.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (b) go(b.dataset.tab);
+});
+
+const screens = {};
 function go(name, arg) {
   if (!vault.isOpen()) return quickExit();
+  stopTimer();
   stopDictation();
-  (screens[name] || home)(arg);
+  const tab = TAB_OF[name] || 'community';
+  if (tab !== currentTab) { currentTab = tab; renderTabs(); }
+  (screens[name] || screens.community)(arg);
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
 }
@@ -104,49 +143,270 @@ view.addEventListener('click', (e) => {
   if (el) { e.preventDefault(); go(el.dataset.go, el.dataset.arg); }
 });
 
-const back = (to = 'home') => `<button type="button" class="back" data-go="${to}">← ${T('back')}</button>`;
+function stopTimer() { if (timer) { clearInterval(timer); timer = null; } }
+
+const back = (to) => `<button type="button" class="back" data-go="${to}">${icon('back', 18)}${T('back')}</button>`;
 const spinner = (msg) => `<div class="loading" role="status"><span class="spin" aria-hidden="true"></span>${esc(msg)}</div>`;
 const notice = (msg, kind = '') => `<div class="notice ${kind}" role="alert">${esc(msg)}</div>`;
 const stillOpen = () => vault.isOpen() && !appEl.hidden;
+const ident = () => vault.get().identity;
 
-// ---------- home ----------
-function home() {
-  const tiles = [['talk', '💬'], ['check', '🛡️'], ['journal', '📓'], ['order', '⚖️'], ['help', '📞'], ['learn', '📚']];
-  view.innerHTML = `
-    <h1 class="hello">${T('home.title')}</h1>
-    <p class="muted">${T('home.subtitle')}</p>
-    <div class="tiles">
-      ${tiles.map(([k, icon]) => `
-        <button type="button" class="tile tile-${k}" data-go="${k}">
-          <span class="tile-icon" aria-hidden="true">${icon}</span>
-          <span class="tile-title">${T(`home.${k}`)}</span>
-          <span class="tile-sub">${T(`home.${k}.sub`)}</span>
-        </button>`).join('')}
-    </div>
-    <button type="button" class="link" data-go="settings">⚙️ ${T('home.settings')}</button>`;
+async function community(body) {
+  return api('community', { ...body, key: ident().key, lang });
+}
+async function support(body) {
+  return api('support', { ...body, key: ident().key, lang });
 }
 
-// ---------- talk to Sisi ----------
+const urgentBox = () => `
+  <div class="urgent">
+    <strong>${T('urgent.title')}</strong>
+    <p>${T('urgent.body')}</p>
+    <div class="row-actions">
+      <a class="btn danger" href="tel:116">${icon('phone', 18)} ${T('urgent.call')}</a>
+      <button type="button" class="btn" data-go="newcase">${icon('support', 18)} ${T('urgent.chat')}</button>
+    </div>
+  </div>`;
+
+// =====================================================================
+// COMMUNITY
+// =====================================================================
+const TOPICS = ['home', 'school', 'relationships', 'online', 'health', 'other'];
+let feedTopic = '';
+
+screens.community = async () => {
+  const me = ident();
+  view.innerHTML = `
+    <button type="button" class="composer-card" data-go="compose">
+      ${avatar(me.alias || '··')}
+      <span class="composer-prompt">${T('feed.prompt')}</span>
+      <span class="composer-plus">${icon('plus', 20)}</span>
+    </button>
+    <p class="muted small anon-note">${icon('lock', 14)} ${me.alias ? T('feed.youAre', { alias: me.alias }) : T('feed.anon')}</p>
+    <div class="topics" role="tablist">
+      <button type="button" class="topic ${feedTopic === '' ? 'on' : ''}" data-topic="">${T('topic.all')}</button>
+      ${TOPICS.map((k) => `<button type="button" class="topic ${feedTopic === k ? 'on' : ''}" data-topic="${k}">${T(`topic.${k}`)}</button>`).join('')}
+    </div>
+    <div id="feed">${spinner(t('feed.loading'))}</div>`;
+
+  view.querySelectorAll('[data-topic]').forEach((b) => b.addEventListener('click', () => { feedTopic = b.dataset.topic; screens.community(); }));
+  await loadFeed();
+};
+
+async function loadFeed(before) {
+  const box = $('#feed');
+  try {
+    const res = await community({ action: 'feed', topic: feedTopic || undefined, before });
+    if (!stillOpen() || !$('#feed')) return;
+    if (!ident().alias) {
+      const me = await community({ action: 'me' }).catch(() => null);
+      if (me?.alias) {
+        await vault.update((v) => { v.identity.alias = me.alias; });
+        $('.anon-note').innerHTML = `${icon('lock', 14)} ${T('feed.youAre', { alias: me.alias })}`;
+        $('.composer-card .avatar').textContent = initials(me.alias);
+      }
+    }
+    const html = res.posts.map(postCard).join('');
+    const more = res.next ? `<button type="button" class="btn wide" id="moreBtn">${T('feed.more')}</button>` : '';
+    if (before) { $('#moreBtn')?.remove(); box.insertAdjacentHTML('beforeend', html + more); }
+    else box.innerHTML = html ? html + more : `<div class="empty">${T('feed.empty')}</div>`;
+    $('#moreBtn')?.addEventListener('click', () => loadFeed(res.next));
+    bindPostActions(box);
+  } catch (err) {
+    if (box && !before) box.innerHTML = notice(friendlyError(err, t), 'warn') + `<button type="button" class="btn" data-go="community">${icon('refresh', 18)} ${T('feed.retry')}</button>`;
+  }
+}
+
+function postCard(p, full = false) {
+  const pending = p.status === 'pending';
+  return `
+    <article class="post ${pending ? 'pending' : ''}" data-id="${esc(p.id)}">
+      <header class="post-head">
+        ${avatar(p.alias)}
+        <div class="post-meta">
+          <strong>${esc(p.alias)}${p.mine ? ` <span class="you">${T('feed.you')}</span>` : ''}</strong>
+          <span class="muted small">${esc(ago(p.created_at))} · ${T(`topic.${p.topic}`)}</span>
+        </div>
+      </header>
+      ${pending ? `<p class="pending-note">${T('feed.pending')}</p>` : ''}
+      <p class="post-body ${full ? '' : 'clamp'}">${esc(p.body)}</p>
+      ${pending ? '' : `
+      <footer class="post-actions">
+        <button type="button" class="act hear ${p.heard ? 'on' : ''}" data-hear="${esc(p.id)}">${icon('heart', 18)}<span>${T('feed.hear')}</span><b>${p.hear_count || ''}</b></button>
+        ${full ? '' : `<button type="button" class="act" data-go="post" data-arg="${esc(p.id)}">${icon('reply', 18)}<span>${T('feed.replies')}</span><b>${p.reply_count || ''}</b></button>`}
+      </footer>`}
+    </article>`;
+}
+
+function bindPostActions(root) {
+  root.querySelectorAll('[data-hear]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      const r = await community({ action: 'hear', post_id: b.dataset.hear });
+      b.classList.toggle('on', r.heard);
+      b.querySelector('b').textContent = r.hear_count || '';
+    } catch { /* ignore */ }
+    b.disabled = false;
+  }));
+}
+
+screens.compose = () => {
+  view.innerHTML = `
+    ${back('community')}
+    <h1>${T('compose.title')}</h1>
+    <p class="muted">${T('compose.intro')}</p>
+    <form id="composeForm" class="card">
+      <textarea id="composeText" rows="7" maxlength="2000" placeholder="${T('compose.placeholder')}"></textarea>
+      <label class="field">${T('compose.topic')}
+        <select name="topic">${TOPICS.map((k) => `<option value="${k}">${T(`topic.${k}`)}</option>`).join('')}</select>
+      </label>
+      <p class="hint">${icon('lock', 14)} ${T('compose.rules')}</p>
+      <div id="composeMsg"></div>
+      <button class="btn primary wide" type="submit">${T('compose.post')}</button>
+    </form>`;
+
+  $('#composeForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const text = $('#composeText').value.trim();
+    const msg = $('#composeMsg');
+    if (text.length < 10) { msg.innerHTML = notice(t('entry.tooShort'), 'warn'); return; }
+    const btn = e.submitter || $('#composeForm button[type=submit]');
+    btn.disabled = true;
+    msg.innerHTML = spinner(t('compose.checking'));
+    busy = true;
+    try {
+      const r = await community({ action: 'create', body: text, topic: new FormData(e.target).get('topic') });
+      if (!stillOpen()) return;
+      if (r.result === 'revise') {
+        msg.innerHTML = notice(r.reason || t(`compose.revise.${r.reason_code}`) || t('compose.revise.identifying'), 'warn');
+      } else {
+        go('post', r.id);
+        if (r.result === 'held') $('#postMsg')?.insertAdjacentHTML('beforeend', notice(r.reason_code === 'unchecked' ? t('compose.held.unchecked') : (r.reason || t('compose.held')), 'info'));
+        if (r.danger === 'urgent') $('#postMsg')?.insertAdjacentHTML('beforeend', urgentBox());
+      }
+    } catch (err) {
+      msg.innerHTML = notice(err.code === 'too_many' ? t('error.tooMany') : friendlyError(err, t), 'warn');
+    } finally {
+      busy = false;
+      btn.disabled = false;
+    }
+  });
+};
+
+screens.post = async (id) => {
+  view.innerHTML = `${back('community')}<div id="postMsg"></div><div id="postBox">${spinner(t('feed.loading'))}</div>`;
+  try {
+    const r = await community({ action: 'post', id });
+    if (!stillOpen() || !$('#postBox')) return;
+    const p = { ...r.post, heard: r.heard };
+    $('#postBox').innerHTML = `
+      ${postCard(p, true)}
+      ${p.sisi_reply ? `
+        <div class="reply sisi">
+          <span class="avatar sisi-av" aria-hidden="true">S</span>
+          <div><strong>Sisi <span class="tag">${T('feed.aiHelper')}</span></strong><p>${esc(p.sisi_reply)}</p>
+          <div class="row-actions"><button type="button" class="chip" data-go="journal">${T('suggest.journal')}</button><button type="button" class="chip" data-go="newcase">${T('urgent.chat')}</button></div></div>
+        </div>` : ''}
+      <h2 class="section-title">${T('feed.repliesTitle')} (${r.replies.length})</h2>
+      <div class="replies">
+        ${r.replies.map((x) => `
+          <div class="reply" data-reply="${esc(x.id)}">
+            ${avatar(x.alias, 'small')}
+            <div><strong>${esc(x.alias)}${x.mine ? ` <span class="you">${T('feed.you')}</span>` : ''}</strong> <span class="muted small">${esc(ago(x.created_at))}</span>
+              <p>${esc(x.body)}</p>
+              ${x.mine ? '' : `<button type="button" class="link small" data-report="reply" data-id="${esc(x.id)}">${T('report.link')}</button>`}
+            </div>
+          </div>`).join('') || `<p class="muted">${T('feed.noReplies')}</p>`}
+      </div>
+      ${p.status === 'visible' ? `
+      <form id="replyForm" class="reply-form">
+        <textarea id="replyText" rows="2" maxlength="1000" placeholder="${T('feed.replyPlaceholder')}"></textarea>
+        <button class="btn primary" type="submit" aria-label="${T('feed.reply')}">${icon('send', 18)}</button>
+      </form>
+      <div id="replyMsg"></div>` : ''}
+      <div class="post-foot">
+        ${p.mine
+          ? `<button type="button" class="link danger-link" id="delPost">${T('feed.delete')}</button>`
+          : `<button type="button" class="link small" data-report="post" data-id="${esc(p.id)}">${icon('flag', 14)} ${T('report.link')}</button>`}
+      </div>
+      <div id="reportBox"></div>`;
+    bindPostActions($('#postBox'));
+    bindReports(id);
+
+    $('#delPost')?.addEventListener('click', async () => {
+      await community({ action: 'remove', type: 'post', id }).catch(() => {});
+      go('community');
+    });
+
+    $('#replyForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      const text = $('#replyText').value.trim();
+      if (text.length < 2) return;
+      const msg = $('#replyMsg');
+      msg.innerHTML = spinner(t('compose.checking'));
+      busy = true;
+      try {
+        const res = await community({ action: 'reply', post_id: id, body: text });
+        if (!stillOpen()) return;
+        if (res.result === 'revise') { msg.innerHTML = notice(res.reason || t('compose.revise.identifying'), 'warn'); return; }
+        $('#replyText').value = '';
+        if (res.result === 'held') { msg.innerHTML = notice(t('compose.held'), 'info'); return; }
+        screens.post(id);
+      } catch (err) {
+        msg.innerHTML = notice(err.code === 'too_many' ? t('error.tooMany') : friendlyError(err, t), 'warn');
+      } finally {
+        busy = false;
+      }
+    });
+  } catch (err) {
+    if ($('#postBox')) $('#postBox').innerHTML = notice(friendlyError(err, t), 'warn');
+  }
+};
+
+function bindReports(postId) {
+  view.querySelectorAll('[data-report]').forEach((b) => b.addEventListener('click', () => {
+    const box = $('#reportBox');
+    box.innerHTML = `
+      <div class="card">
+        <strong>${T('report.title')}</strong>
+        <div class="row-actions">
+          ${['hurtful', 'identifying', 'unsafe', 'spam'].map((r) => `<button type="button" class="chip" data-reason="${r}">${T(`report.${r}`)}</button>`).join('')}
+        </div>
+      </div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.querySelectorAll('[data-reason]').forEach((x) => x.addEventListener('click', async () => {
+      await community({ action: 'report', type: b.dataset.report, id: b.dataset.id, reason: x.dataset.reason }).catch(() => {});
+      box.innerHTML = notice(t('report.thanks'), 'ok');
+    }));
+  }));
+}
+
+// =====================================================================
+// SISI (AI helper)
+// =====================================================================
 const SUGGEST_TO = { danger_check: 'check', journal: 'journal', order: 'order', help: 'help', learn: 'learn' };
 
-function talk() {
+screens.sisi = () => {
   view.innerHTML = `
-    ${back()}
-    <h1>${T('talk.title')}</h1>
-    <p class="muted small">${T('talk.privacy')}</p>
+    <div class="page-head">
+      <span class="avatar sisi-av" aria-hidden="true">S</span>
+      <div><h1>Sisi</h1><p class="muted small">${T('talk.privacy')}</p></div>
+    </div>
     <div id="msgs" class="msgs" aria-live="polite"></div>
     <div id="talkErr"></div>
-    <form id="talkForm" class="composer">
-      <textarea id="talkInput" rows="2" maxlength="1500" placeholder="${T('talk.placeholder')}" required></textarea>
-      <button class="btn primary" type="submit">${T('talk.send')}</button>
+    <form id="talkForm" class="chat-form">
+      <textarea id="talkInput" rows="1" maxlength="1500" placeholder="${T('talk.placeholder')}"></textarea>
+      <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
     </form>
-    <button type="button" class="link danger-link" id="clearChat">${T('talk.clear')}</button>`;
+    <button type="button" class="link danger-link small" id="clearChat">${T('talk.clear')}</button>`;
   renderMsgs();
 
   $('#talkInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#talkForm').requestSubmit(); }
   });
-
   $('#talkForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (busy) return;
@@ -169,143 +429,55 @@ function talk() {
     } finally {
       busy = false;
     }
-    if (stillOpen()) renderMsgs();
+    if (stillOpen() && $('#msgs')) renderMsgs();
   });
-
-  $('#clearChat').addEventListener('click', async () => {
-    await vault.update((v) => { v.chat = []; });
-    renderMsgs();
-  });
-}
+  $('#clearChat').addEventListener('click', async () => { await vault.update((v) => { v.chat = []; }); renderMsgs(); });
+};
 
 function renderMsgs(thinking = false) {
   const box = $('#msgs');
   if (!box) return;
   const chat = vault.get().chat;
-  const hello = `<div class="msg assistant">${T('talk.hello')}</div>`;
-  box.innerHTML = hello + chat.map((m) => {
+  box.innerHTML = `<div class="msg assistant">${T('talk.hello')}</div>` + chat.map((m) => {
     if (m.role === 'user') return `<div class="msg user">${esc(m.content)}</div>`;
-    const urgent = m.danger === 'urgent' ? `<div class="urgent">${T('talk.urgent')} <a class="btn small danger" href="tel:116">116</a></div>` : '';
     const sug = (m.suggest || []).filter((s) => SUGGEST_TO[s])
       .map((s) => `<button type="button" class="chip" data-go="${SUGGEST_TO[s]}">${T(`suggest.${s}`)}</button>`).join('');
-    return `<div class="msg assistant">${esc(m.content)}${urgent}${sug ? `<div class="chips">${sug}</div>` : ''}</div>`;
+    return `<div class="msg assistant">${esc(m.content)}${m.danger === 'urgent' ? urgentBox() : ''}${sug ? `<div class="chips">${sug}</div>` : ''}</div>`;
   }).join('') + (thinking ? `<div class="msg assistant typing">${T('talk.thinking')}</div>` : '');
-  box.scrollTop = box.scrollHeight;
   box.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
 }
 
-// ---------- danger check ----------
-const RANK = { low: 0, medium: 1, high: 2 };
-
-function scoreLocal(questions, answers) {
-  const limits = content['danger-questions']?.levels || { high: 8, medium: 4 };
-  let score = 0;
-  let red = false;
-  for (const q of questions) {
-    const a = answers[q.id];
-    const risky = q.riskIf || 'yes';
-    if (a === risky) { score += q.weight || 1; if (q.redFlag) red = true; }
-    else if (a === 'unsure') score += (q.weight || 1) / 2;
-  }
-  return red || score >= limits.high ? 'high' : score >= limits.medium ? 'medium' : 'low';
-}
-
-function check() {
-  const qs = content['danger-questions']?.questions || [];
-  view.innerHTML = `
-    ${back()}
-    <h1>${T('check.title')}</h1>
-    <p class="muted">${T('check.intro')}</p>
-    <form id="checkForm">
-      ${qs.map((q, i) => `
-        <fieldset class="q">
-          <legend>${i + 1}. ${esc(tx(q.text))}</legend>
-          <div class="choices">
-            ${['yes', 'no', 'unsure'].map((a) => `
-              <label class="choice"><input type="radio" name="${esc(q.id)}" value="${a}" required><span>${T(`answer.${a}`)}</span></label>`).join('')}
-          </div>
-        </fieldset>`).join('')}
-      <button class="btn primary big" type="submit">${T('check.submit')}</button>
-    </form>`;
-
-  $('#checkForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    const fd = new FormData(e.target);
-    const answers = Object.fromEntries(qs.map((q) => [q.id, fd.get(q.id)]));
-    const local = scoreLocal(qs, answers);
-    view.innerHTML = `${back()}${spinner(t('check.loading'))}`;
-    busy = true;
-    let result;
-    try {
-      result = await api('assess', {
-        lang,
-        level: local,
-        answers: qs.map((q) => ({ question: q.text.en, answer: answers[q.id] })),
-      });
-      if (RANK[result.level] < RANK[local]) result.level = local;
-    } catch (err) {
-      result = {
-        level: local,
-        summary: t('check.offline'),
-        reasons: [],
-        safety_plan: (content['danger-questions']?.fallbackPlan || []).map((s) => ({ title: tx(s.title), detail: tx(s.detail) })),
-        go_now: local === 'high',
-        offline: true,
-      };
-    } finally {
-      busy = false;
-    }
-    if (!stillOpen()) return;
-    await vault.update((v) => { v.assessments.push({ at: new Date().toISOString(), level: result.level }); v.assessments = v.assessments.slice(-20); });
-    checkResult(result);
-  });
-}
-
-function checkResult(r) {
-  view.innerHTML = `
-    ${back()}
-    <div class="level level-${esc(r.level)}">${T(`level.${r.level}`)}</div>
-    ${r.go_now ? `<div class="urgent big-urgent">${T('check.goNow')} <a class="btn danger" href="tel:116">116</a> <button type="button" class="btn" data-go="help">${T('home.help')}</button></div>` : ''}
-    ${r.summary ? `<p class="lead">${esc(r.summary)}</p>` : ''}
-    ${r.reasons?.length ? `<h2>${T('check.reasons')}</h2><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-    <h2>${T('check.plan')}</h2>
-    <ol class="plan">${r.safety_plan.map((s) => `<li><strong>${esc(s.title)}</strong><span>${esc(s.detail)}</span></li>`).join('')}</ol>
-    <div class="row-actions">
-      <button type="button" class="btn primary" data-go="journal">${T('home.journal')}</button>
-      <button type="button" class="btn" data-go="talk">${T('home.talk')}</button>
-      <button type="button" class="btn" data-go="check">${T('check.again')}</button>
-    </div>`;
-}
-
-// ---------- journal ----------
-function journal() {
+// =====================================================================
+// JOURNAL
+// =====================================================================
+screens.journal = () => {
   const recs = [...vault.get().records].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   view.innerHTML = `
-    ${back()}
     <h1>${T('journal.title')}</h1>
     <p class="muted">${T('journal.intro')}</p>
-    <button type="button" class="btn primary big" data-go="entry">✍️ ${T('journal.new')}</button>
+    <button type="button" class="btn primary wide" data-go="entry">${icon('plus', 18)} ${T('journal.new')}</button>
     <ul class="list">
       ${recs.length ? recs.map((r) => `
         <li><button type="button" class="row" data-go="record" data-arg="${esc(r.id)}">
-          <strong>${esc(r.record?.title || t('journal.untitled'))}</strong>
-          <span class="muted small">${esc(fmtDate(r.createdAt))}${r.record ? '' : ` · ${T('journal.notOrganised')}`}</span>
-        </button></li>`).join('') : `<li class="muted">${T('journal.empty')}</li>`}
-    </ul>`;
-}
+          <span><strong>${esc(r.record?.title || t('journal.untitled'))}</strong>
+          <span class="muted small">${esc(fmtDate(r.createdAt))}${r.record ? '' : ` · ${T('journal.notOrganised')}`}</span></span>
+          ${icon('chevron', 18)}
+        </button></li>`).join('') : `<li class="empty">${T('journal.empty')}</li>`}
+    </ul>
+    <button type="button" class="link" data-go="order">${icon('gavel', 16)} ${T('home.order')}</button>`;
+};
 
-function entry() {
+screens.entry = () => {
   view.innerHTML = `
     ${back('journal')}
     <h1>${T('entry.title')}</h1>
     <p class="muted">${T('entry.intro')}</p>
-    <form id="entryForm">
+    <form id="entryForm" class="card">
       <textarea id="entryText" rows="9" maxlength="6000" placeholder="${T('entry.placeholder')}"></textarea>
-      ${dictationSupported() ? `<button type="button" class="btn" id="mic">🎤 ${T('entry.speak')}</button>` : ''}
+      ${dictationSupported() ? `<button type="button" class="btn" id="mic">${icon('mic', 18)} <span>${T('entry.speak')}</span></button>` : ''}
       <div id="entryMsg"></div>
-      <button class="btn primary big" type="submit">${T('entry.organise')}</button>
-      <button type="button" class="btn" id="saveRaw">${T('entry.saveRaw')}</button>
+      <button class="btn primary wide" type="submit">${T('entry.organise')}</button>
+      <button type="button" class="btn wide" id="saveRaw">${T('entry.saveRaw')}</button>
     </form>`;
   const box = $('#entryText');
   $('#mic')?.addEventListener('click', (e) => toggleDictation(box, e.currentTarget));
@@ -322,7 +494,7 @@ function entry() {
   };
   $('#entryForm').addEventListener('submit', (e) => { e.preventDefault(); save(true); });
   $('#saveRaw').addEventListener('click', () => save(false));
-}
+};
 
 async function organiseRecord(id) {
   const rec = vault.get().records.find((r) => r.id === id);
@@ -343,13 +515,13 @@ async function organiseRecord(id) {
   } finally {
     busy = false;
   }
-  if (stillOpen()) record(id, error);
+  if (stillOpen()) screens.record(id, error);
 }
 
 const FIELDS = ['date', 'time', 'location', 'what_happened', 'injuries', 'threats', 'witnesses'];
 const FIELD_LABEL = { what_happened: 'record.what' };
 
-function record(id, error) {
+screens.record = (id, error) => {
   const r = vault.get().records.find((x) => x.id === id);
   if (!r) return go('journal');
   const rec = r.record;
@@ -364,7 +536,7 @@ function record(id, error) {
         ${rec.people?.length ? `<dt>${T('record.people')}</dt><dd><ul>${rec.people.map((p) => `<li><strong>${esc(p.role)}</strong>${p.description ? `: ${esc(p.description)}` : ''}</li>`).join('')}</ul></dd>` : ''}
         ${rec.evidence_to_keep?.length ? `<dt>${T('record.evidence')}</dt><dd><ul>${rec.evidence_to_keep.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
       </dl>
-      ${rec.missing_details?.length ? `<div class="card"><h2>${T('record.missing')}</h2><ul>${rec.missing_details.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted small">${T('record.missingHint')}</p></div>` : ''}
+      ${rec.missing_details?.length ? `<div class="card soft"><h2>${T('record.missing')}</h2><ul>${rec.missing_details.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted small">${T('record.missingHint')}</p></div>` : ''}
     ` : `${notice(t('record.notOrganised'))}<button type="button" class="btn primary" id="organise">${T('record.organise')}</button>`}
     <details class="card"><summary>${T('record.original')}</summary><p class="pre">${esc(r.original)}</p></details>
     <form id="moreForm" class="card">
@@ -392,26 +564,242 @@ function record(id, error) {
       await vault.update((v) => { v.records = v.records.filter((x) => x.id !== id); });
       go('journal');
     });
-    $('#delNo').addEventListener('click', () => record(id));
+    $('#delNo').addEventListener('click', () => screens.record(id));
   });
+};
+
+// =====================================================================
+// SUPPORT (chat with trained responders)
+// =====================================================================
+const ORGS = ['childline', 'musasa', 'vfu', 'counsellor'];
+
+screens.support = async () => {
+  view.innerHTML = `
+    <h1>${T('support.title')}</h1>
+    <p class="muted">${T('support.intro')}</p>
+    <button type="button" class="btn primary wide" data-go="newcase">${icon('plus', 18)} ${T('support.new')}</button>
+    <div id="cases">${spinner(t('feed.loading'))}</div>
+    <div class="card soft small">${icon('phone', 16)} ${T('support.emergency')} <a href="tel:116"><strong>116</strong></a></div>`;
+  try {
+    const r = await support({ action: 'list' });
+    if (!stillOpen() || !$('#cases')) return;
+    $('#cases').innerHTML = r.cases.length ? `<ul class="list">${r.cases.map((c) => `
+      <li><button type="button" class="row" data-go="conversation" data-arg="${esc(c.id)}">
+        <span><strong>${T(`org.${c.org}`)}</strong>
+        <span class="muted small">${esc(ago(c.last_at))} · ${c.status === 'closed' ? T('support.closed') : c.last_from === 'responder' ? T('support.replied') : T('support.waiting')}</span></span>
+        ${c.unread ? `<span class="badge-dot">${c.unread}</span>` : icon('chevron', 18)}
+      </button></li>`).join('')}</ul>` : `<div class="empty">${T('support.empty')}</div>`;
+  } catch (err) {
+    if ($('#cases')) $('#cases').innerHTML = notice(friendlyError(err, t), 'warn');
+  }
+};
+
+screens.newcase = () => {
+  view.innerHTML = `
+    ${back('support')}
+    <h1>${T('support.new')}</h1>
+    <p class="muted">${T('support.newIntro')}</p>
+    <form id="caseForm" class="card">
+      <fieldset class="orgs"><legend>${T('support.who')}</legend>
+        ${ORGS.map((o, i) => `
+          <label class="org"><input type="radio" name="org" value="${o}" ${i === 3 ? 'checked' : ''}>
+            <span><strong>${T(`org.${o}`)}</strong><small>${T(`org.${o}.sub`)}</small></span></label>`).join('')}
+      </fieldset>
+      <textarea id="caseText" rows="5" maxlength="2000" placeholder="${T('support.placeholder')}"></textarea>
+      <p class="hint">${icon('lock', 14)} ${T('support.anon')}</p>
+      <div id="caseMsg"></div>
+      <button class="btn primary wide" type="submit">${T('support.send')}</button>
+    </form>`;
+  $('#caseForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const text = $('#caseText').value.trim();
+    if (text.length < 2) return;
+    busy = true;
+    try {
+      const r = await support({ action: 'open', org: new FormData(e.target).get('org'), body: text });
+      if (stillOpen()) go('conversation', r.case.id);
+    } catch (err) {
+      $('#caseMsg').innerHTML = notice(err.code === 'too_many' ? t('error.tooMany') : friendlyError(err, t), 'warn');
+    } finally {
+      busy = false;
+    }
+  });
+};
+
+screens.conversation = async (id) => {
+  view.innerHTML = `
+    ${back('support')}
+    <div id="convHead"></div>
+    <div id="thread" class="msgs" aria-live="polite">${spinner(t('feed.loading'))}</div>
+    <form id="convForm" class="chat-form">
+      <textarea id="convText" rows="1" maxlength="2000" placeholder="${T('talk.placeholder')}"></textarea>
+      <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
+    </form>
+    <p class="muted small">${T('support.anon')}</p>`;
+
+  let count = -1;
+  const load = async () => {
+    try {
+      const r = await support({ action: 'get', id });
+      if (!stillOpen() || !$('#thread')) return;
+      $('#convHead').innerHTML = `<h1>${T(`org.${r.case.org}`)}</h1><p class="muted small">${r.case.status === 'closed' ? T('support.closed') : T('support.live')}</p>`;
+      if (r.messages.length === count) return;
+      count = r.messages.length;
+      const waiting = r.messages.at(-1)?.from === 'user' ? `<div class="msg system">${T('support.waitingLong')}</div>` : '';
+      $('#thread').innerHTML = r.messages.map((m) =>
+        `<div class="msg ${m.from === 'user' ? 'user' : 'assistant'}">${m.from === 'responder' ? `<span class="msg-from">${T('support.responder')}</span>` : ''}${esc(m.body)}<span class="msg-time">${esc(ago(m.created_at))}</span></div>`,
+      ).join('') + waiting;
+      $('#thread').lastElementChild?.scrollIntoView({ block: 'end' });
+    } catch (err) {
+      if ($('#thread') && count < 0) $('#thread').innerHTML = notice(friendlyError(err, t), 'warn');
+    }
+  };
+  await load();
+  timer = setInterval(load, 5000);
+
+  $('#convText').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#convForm').requestSubmit(); }
+  });
+  $('#convForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('#convText');
+    const text = input.value.trim();
+    if (!text || busy) return;
+    busy = true;
+    try {
+      await support({ action: 'send', id, body: text });
+      input.value = '';
+      count = -1;
+      await load();
+    } catch (err) {
+      $('#thread').insertAdjacentHTML('beforeend', notice(friendlyError(err, t), 'warn'));
+    } finally {
+      busy = false;
+    }
+  });
+};
+
+// =====================================================================
+// MORE
+// =====================================================================
+screens.more = () => {
+  const items = [
+    ['check', 'shield', 'home.check', 'home.check.sub'],
+    ['order', 'gavel', 'home.order', 'home.order.sub'],
+    ['help', 'phone', 'home.help', 'home.help.sub'],
+    ['learn', 'book', 'home.learn', 'home.learn.sub'],
+    ['settings', 'settings', 'home.settings', 'settings.sub'],
+  ];
+  view.innerHTML = `
+    <h1>${T('tab.more')}</h1>
+    <ul class="menu">
+      ${items.map(([go_, ic, title, sub]) => `
+        <li><button type="button" class="menu-item" data-go="${go_}">
+          <span class="menu-ico">${icon(ic)}</span>
+          <span class="menu-text"><strong>${T(title)}</strong><span class="muted small">${T(sub)}</span></span>
+          ${icon('chevron', 18)}
+        </button></li>`).join('')}
+    </ul>
+    <button type="button" class="btn danger wide" id="exit2">${T('exit')}</button>`;
+  $('#exit2').addEventListener('click', quickExit);
+};
+
+// ---------- danger check ----------
+const RANK = { low: 0, medium: 1, high: 2 };
+
+function scoreLocal(questions, answers) {
+  const limits = content['danger-questions']?.levels || { high: 8, medium: 4 };
+  let score = 0;
+  let red = false;
+  for (const q of questions) {
+    const a = answers[q.id];
+    const risky = q.riskIf || 'yes';
+    if (a === risky) { score += q.weight || 1; if (q.redFlag) red = true; }
+    else if (a === 'unsure') score += (q.weight || 1) / 2;
+  }
+  return red || score >= limits.high ? 'high' : score >= limits.medium ? 'medium' : 'low';
+}
+
+screens.check = () => {
+  const qs = content['danger-questions']?.questions || [];
+  view.innerHTML = `
+    ${back('more')}
+    <h1>${T('check.title')}</h1>
+    <p class="muted">${T('check.intro')}</p>
+    <form id="checkForm">
+      ${qs.map((q, i) => `
+        <fieldset class="q">
+          <legend>${i + 1}. ${esc(tx(q.text))}</legend>
+          <div class="choices">
+            ${['yes', 'no', 'unsure'].map((a) => `
+              <label class="choice"><input type="radio" name="${esc(q.id)}" value="${a}" required><span>${T(`answer.${a}`)}</span></label>`).join('')}
+          </div>
+        </fieldset>`).join('')}
+      <button class="btn primary wide" type="submit">${T('check.submit')}</button>
+    </form>`;
+
+  $('#checkForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    const fd = new FormData(e.target);
+    const answers = Object.fromEntries(qs.map((q) => [q.id, fd.get(q.id)]));
+    const local = scoreLocal(qs, answers);
+    view.innerHTML = `${back('more')}${spinner(t('check.loading'))}`;
+    busy = true;
+    let result;
+    try {
+      result = await api('assess', { lang, level: local, answers: qs.map((q) => ({ question: q.text.en, answer: answers[q.id] })) });
+      if (RANK[result.level] < RANK[local]) result.level = local;
+    } catch {
+      result = {
+        level: local,
+        summary: t('check.offline'),
+        reasons: [],
+        safety_plan: (content['danger-questions']?.fallbackPlan || []).map((s) => ({ title: tx(s.title), detail: tx(s.detail) })),
+        go_now: local === 'high',
+      };
+    } finally {
+      busy = false;
+    }
+    if (!stillOpen()) return;
+    await vault.update((v) => { v.assessments.push({ at: new Date().toISOString(), level: result.level }); v.assessments = v.assessments.slice(-20); });
+    checkResult(result);
+  });
+};
+
+function checkResult(r) {
+  view.innerHTML = `
+    ${back('more')}
+    <div class="level level-${esc(r.level)}">${T(`level.${r.level}`)}</div>
+    ${r.go_now ? urgentBox() : ''}
+    ${r.summary ? `<p class="lead">${esc(r.summary)}</p>` : ''}
+    ${r.reasons?.length ? `<h2>${T('check.reasons')}</h2><ul>${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    <h2>${T('check.plan')}</h2>
+    <ol class="plan">${r.safety_plan.map((s) => `<li><strong>${esc(s.title)}</strong><span>${esc(s.detail)}</span></li>`).join('')}</ol>
+    <div class="row-actions">
+      <button type="button" class="btn primary" data-go="journal">${T('home.journal')}</button>
+      <button type="button" class="btn" data-go="newcase">${T('urgent.chat')}</button>
+      <button type="button" class="btn" data-go="check">${T('check.again')}</button>
+    </div>`;
 }
 
 // ---------- protection order ----------
 const RELATIONSHIPS = ['father', 'stepfather', 'mother', 'uncle', 'brother', 'cousin', 'boyfriend', 'husband', 'other_relative', 'other'];
 
-function order() {
+screens.order = () => {
   const recs = vault.get().records.filter((r) => r.record);
   if (!recs.length) {
-    view.innerHTML = `${back()}<h1>${T('order.title')}</h1><p class="muted">${T('order.intro')}</p>
+    view.innerHTML = `${back('more')}<h1>${T('order.title')}</h1><p class="muted">${T('order.intro')}</p>
       ${notice(t('order.needRecords'))}<button type="button" class="btn primary" data-go="journal">${T('home.journal')}</button>`;
     return;
   }
   view.innerHTML = `
-    ${back()}
+    ${back('more')}
     <h1>${T('order.title')}</h1>
     <p class="muted">${T('order.intro')}</p>
-    <form id="orderForm">
-      <fieldset class="q"><legend>${T('order.pick')}</legend>
+    <form id="orderForm" class="card">
+      <fieldset class="q plain"><legend>${T('order.pick')}</legend>
         ${recs.map((r) => `<label class="check"><input type="checkbox" name="rec" value="${esc(r.id)}" checked>
           <span>${esc(r.record.title)} <span class="muted small">(${esc(r.record.date)})</span></span></label>`).join('')}
       </fieldset>
@@ -421,7 +809,7 @@ function order() {
       <label class="field">${T('order.theirName')} <span class="muted small">(${T('optional')})</span><input name="them" maxlength="100" autocomplete="off"></label>
       <label class="check"><input type="checkbox" name="lives"><span>${T('order.livesWithMe')}</span></label>
       <div id="orderMsg"></div>
-      <button class="btn primary big" type="submit">${T('order.make')}</button>
+      <button class="btn primary wide" type="submit">${T('order.make')}</button>
     </form>`;
 
   $('#orderForm').addEventListener('submit', async (e) => {
@@ -438,23 +826,17 @@ function order() {
       applicant: { name: String(fd.get('me') || '').trim() },
       respondent: { name: String(fd.get('them') || '').trim(), relationship: content.strings?.en?.[`rel.${rel}`] || rel, livesWithMe: fd.get('lives') === 'on' },
     };
-    view.innerHTML = `${back()}${spinner(t('order.loading'))}`;
+    view.innerHTML = `${back('more')}${spinner(t('order.loading'))}`;
     busy = true;
     let doc = null;
     let error = null;
-    try {
-      doc = await api('order', body, 90000);
-    } catch (err) {
-      error = friendlyError(err, t);
-    } finally {
-      busy = false;
-    }
+    try { doc = await api('order', body, 90000); } catch (err) { error = friendlyError(err, t); } finally { busy = false; }
     if (!stillOpen()) return;
     if (doc) return orderView(doc);
-    order();
+    screens.order();
     $('#orderMsg').innerHTML = notice(error, 'warn');
   });
-}
+};
 
 function orderView(doc) {
   const rights = content.rights || {};
@@ -470,32 +852,33 @@ function orderView(doc) {
       <ol>${(rights.orderSteps || []).map((s) => `<li>${esc(tx(s))}</li>`).join('')}</ol>
       <p class="muted small">${esc(tx(rights.orderDisclaimer))}</p>
     </div>
-    <button type="button" class="btn primary big" id="printBtn">🖨️ ${T('order.print')}</button>`;
+    <button type="button" class="btn primary wide" id="printBtn">${icon('print', 18)} ${T('order.print')}</button>`;
   $('#printBtn').addEventListener('click', () => { keepOpen = true; window.print(); });
 }
 
 // ---------- get help ----------
-function help() {
+screens.help = () => {
   const c = vault.get().contact;
   const services = content.helplines?.services || [];
   view.innerHTML = `
-    ${back()}
+    ${back('more')}
     <h1>${T('help.title')}</h1>
-    ${notice(t('help.now'), 'urgent')}
+    ${notice(t('help.now'), 'urgent-note')}
     ${c?.phone
-      ? `<button type="button" class="btn danger big" id="sosBtn">🆘 ${T('help.sos', { name: c.name || c.phone })}</button>`
-      : `<button type="button" class="btn big" data-go="settings">➕ ${T('help.sosSetup')}</button>`}
+      ? `<button type="button" class="btn danger wide" id="sosBtn">${icon('alert', 18)} ${T('help.sos', { name: c.name || c.phone })}</button>`
+      : `<button type="button" class="btn wide" data-go="settings">${icon('plus', 18)} ${T('help.sosSetup')}</button>`}
     <div id="sosMsg"></div>
+    <button type="button" class="btn primary wide" data-go="newcase">${icon('support', 18)} ${T('urgent.chat')}</button>
     <ul class="services">
       ${services.map((s) => `
         <li class="card service">
           <div><strong>${esc(s.name)}</strong> ${s.free ? `<span class="badge">${T('help.free')}</span>` : ''}
           <p class="small">${esc(tx(s.what))}</p></div>
-          ${s.phone ? `<a class="btn primary" href="tel:${esc(s.phone.replace(/\s+/g, ''))}">📞 ${T('help.call')} ${esc(s.phone)}</a>` : `<span class="muted small">${T('help.verifying')}</span>`}
+          ${s.phone ? `<a class="btn primary" href="tel:${esc(s.phone.replace(/\s+/g, ''))}">${icon('phone', 16)} ${T('help.call')} ${esc(s.phone)}</a>` : `<span class="muted small">${T('help.verifying')}</span>`}
         </li>`).join('')}
     </ul>`;
   $('#sosBtn')?.addEventListener('click', sendSOS);
-}
+};
 
 function sendSOS() {
   const c = vault.get().contact;
@@ -506,28 +889,30 @@ function sendSOS() {
     let msg = t('sos.message');
     if (pos) msg += ` ${t('sos.location')} https://maps.google.com/?q=${pos.coords.latitude.toFixed(5)},${pos.coords.longitude.toFixed(5)}`;
     msgBox.innerHTML = '';
+    keepOpen = true;
     window.location.href = `sms:${c.phone.replace(/\s+/g, '')}?body=${encodeURIComponent(msg)}`;
+    setTimeout(() => { keepOpen = false; }, 3000);
   };
   if (!navigator.geolocation) return send(null);
   navigator.geolocation.getCurrentPosition(send, () => send(null), { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
 }
 
 // ---------- learn ----------
-function learn() {
+screens.learn = () => {
   const topics = content.rights?.topics || [];
   view.innerHTML = `
-    ${back()}
+    ${back('more')}
     <h1>${T('learn.title')}</h1>
     <p class="muted">${T('learn.intro')}</p>
     ${topics.map((tp) => `<details class="card lesson"><summary>${esc(tx(tp.title))}</summary><p>${esc(tx(tp.body))}</p></details>`).join('')}
-    <button type="button" class="btn" data-go="talk">💬 ${T('home.talk')}</button>`;
-}
+    <button type="button" class="btn" data-go="sisi">${icon('sisi', 18)} ${T('learn.ask')}</button>`;
+};
 
 // ---------- settings ----------
-function settings() {
+screens.settings = () => {
   const d = vault.get();
   view.innerHTML = `
-    ${back()}
+    ${back('more')}
     <h1>${T('settings.title')}</h1>
 
     <form id="langForm" class="card">
@@ -538,6 +923,13 @@ function settings() {
           <option value="nd" ${lang === 'nd' ? 'selected' : ''}>isiNdebele</option>
         </select></label>
     </form>
+
+    <div class="card">
+      <h2>${T('settings.identity')}</h2>
+      <p>${avatar(d.identity?.alias || '··', 'small')} <strong>${esc(d.identity?.alias || '')}</strong></p>
+      <p class="muted small">${T('settings.identityHint')}</p>
+      <div id="idBox"><button type="button" class="btn" id="newId">${T('settings.newIdentity')}</button></div>
+    </div>
 
     <form id="contactForm" class="card">
       <h2>${T('settings.contact')}</h2>
@@ -565,7 +957,21 @@ function settings() {
     await vault.update((v) => { v.settings.lang = lang; });
     document.documentElement.lang = lang;
     $('#exitBtn').textContent = t('exit');
-    settings();
+    renderTabs();
+    screens.settings();
+  });
+
+  $('#newId').addEventListener('click', () => {
+    $('#idBox').innerHTML = `<p class="small">${T('settings.newIdentityConfirm')}</p>
+      <button type="button" class="btn primary" id="idYes">${T('settings.newIdentity')}</button>
+      <button type="button" class="btn" id="idNo">${T('settings.cancel')}</button>`;
+    $('#idYes').addEventListener('click', async () => {
+      await vault.update((v) => { v.identity = { key: randomKey(), alias: '' }; });
+      const me = await community({ action: 'me' }).catch(() => null);
+      if (me?.alias) await vault.update((v) => { v.identity.alias = me.alias; });
+      screens.settings();
+    });
+    $('#idNo').addEventListener('click', screens.settings);
   });
 
   $('#contactForm').addEventListener('submit', async (e) => {
@@ -594,9 +1000,9 @@ function settings() {
       <button type="button" class="btn danger" id="wipeYes">${T('settings.wipeYes')}</button>
       <button type="button" class="btn" id="wipeNo">${T('settings.cancel')}</button>`;
     $('#wipeYes').addEventListener('click', () => { vault.wipe(); quickExit(); });
-    $('#wipeNo').addEventListener('click', settings);
+    $('#wipeNo').addEventListener('click', screens.settings);
   });
-}
+};
 
 // ---------- voice typing ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -614,16 +1020,14 @@ function toggleDictation(box, btn) {
       if (e.results[i].isFinal) box.value += (box.value && !box.value.endsWith(' ') ? ' ' : '') + e.results[i][0].transcript.trim();
     }
   };
-  recognizer.onerror = (e) => {
-    if (e.error === 'language-not-supported' && recognizer) { recognizer.lang = 'en-ZW'; }
-  };
+  recognizer.onerror = (e) => { if (e.error === 'language-not-supported' && recognizer) recognizer.lang = 'en-ZW'; };
   recognizer.onend = () => {
     recognizer = null;
-    if (btn.isConnected) btn.textContent = `🎤 ${t('entry.speak')}`;
+    if (btn.isConnected) btn.querySelector('span').textContent = t('entry.speak');
   };
   try {
     recognizer.start();
-    btn.textContent = `⏹ ${t('entry.stop')}`;
+    btn.querySelector('span').textContent = t('entry.stop');
   } catch {
     recognizer = null;
   }

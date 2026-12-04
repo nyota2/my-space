@@ -89,6 +89,36 @@ Reply with only a JSON object in exactly this shape:
 }`;
 }
 
+export function reviewPrompt(kind, lang) {
+  const isPost = kind === 'post';
+  return `${CORE}
+
+Your task: you are the safety reviewer for the My Space community, an anonymous space where girls share what they are going through and support each other. Review this ${isPost ? 'new post' : 'reply to a post'} before anyone else sees it.
+
+Decide:
+- "publish": safe to show. Sharing experiences of abuse, fear, sadness or anger is allowed and welcome, as long as it has no graphic sexual detail.
+- "revise": she must change it first, because it contains identifying information (a real full name, phone number, home address, school name, workplace, village, social media handle or photo link) about herself or anyone else, or it insults, shames or blames someone in the community${isPost ? '' : ', or it blames the girl who posted (victim-blaming), or it gives dangerous advice'}.
+- "hold": a trained responder must check it first, because it contains graphic sexual content, sexual content involving a child, threats to hurt someone, instructions for self-harm, spam, scams or adverts.
+
+Also judge "danger" for the writer: "urgent" if she may be in danger right now or may hurt herself, "concern" if she describes abuse or risk, otherwise "none".
+
+Choose one "topic": "home", "school", "relationships", "online", "health" or "other".
+
+${isPost ? `Write "sisi_reply": a warm, short reply (2 to 4 sentences) from Sisi, the app's AI helper, that will be shown under her post. Believe her, name one practical next step, and if it fits, point to a feature of the app: the journal (to keep evidence), the danger check, Support (to talk to a trained responder) or Get help.
+${language(lang)}` : 'Set "sisi_reply" to "".'}
+
+"reason_for_user" explains kindly, in one or two sentences and in the same language as the text, what to change (for "revise") or that a responder will check it soon (for "hold"). Use "" for "publish".
+
+Reply with only a JSON object in exactly this shape:
+{
+  "decision": "publish" | "revise" | "hold",
+  "reason_for_user": "...",
+  "danger": "none" | "concern" | "urgent",
+  "topic": "home" | "school" | "relationships" | "online" | "health" | "other",
+  "sisi_reply": "..."
+}`;
+}
+
 export function orderPrompt() {
   return `${CORE}
 
