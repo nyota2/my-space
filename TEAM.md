@@ -6,7 +6,7 @@ Devpost deadline: **Tuesday 8 December 2026, 2:00 PM**. We submit by 10:00 AM.
 | Area | Owner |
 |---|---|
 | App screens, community feed, support chat, responder dashboard | Bismark |
-| Calculator disguise, encryption, SOS | Bismark |
+| Calculator disguise, encryption, SOS, Android app and Nearby (Bluetooth) | Bismark |
 | CAIMEX connection and AI prompts (`api/`) | Bismark |
 | Everything in `content/` (what the user reads) | Shalom |
 | Test stories and testing | Shalom |
@@ -59,5 +59,6 @@ All your files are in the `content` folder. The app reads them automatically, so
 3. **(40 seconds)** Support tab: she messages Musasa. Shalom, on the responder dashboard, replies live.
 4. **(40 seconds)** Journal: speak an entry, show the dated record, then the protection order draft.
 5. **(20 seconds)** More, then Am I safe?: the high-risk result and safety plan.
-6. **(10 seconds)** Tap Exit: it's a calculator again.
-7. **(10 seconds)** "My Space: nobody knows who you are, but you are never alone."
+6. **(20 seconds)** Nearby: turn on airplane mode on two phones (Bluetooth on). Send SOS from one; the other buzzes and shows it with the location.
+7. **(10 seconds)** Tap Exit: it's a calculator again.
+8. **(10 seconds)** "My Space: nobody knows who you are, but you are never alone."

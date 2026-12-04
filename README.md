@@ -13,6 +13,7 @@ Team **OTTO Bots**, Econet E-Novate Hackathon 2026 (Tertiary). Who does what: se
 | Community | A feed like Facebook, with no profiles. Each girl posts under a random name (for example "Quiet Lily 482"). Others reply, tap "I hear you", or report. Every post and reply is checked by the AI before it goes public; Sisi adds a first supportive reply. |
 | Support | Private chat with a responder (Childline, Musasa, Police Victim Friendly Unit, or a counsellor). Responders see only her random name. |
 | Responder dashboard | `/responder.html`, protected by `RESPONDER_KEY`. Responders answer conversations and approve or hide held posts. |
+| Nearby (Android app) | SOS and anonymous chat between phones over Bluetooth and Wi-Fi Direct, with no network, data or airtime. Messages hop up to 5 phones and are passed to phones that come near later (for an hour). Built on Google Nearby Connections. |
 | Talk to Sisi | An AI helper (CAIMEX) for questions about rights, body and safety. It flags danger and suggests the next step. |
 | Am I safe? | A 10-question danger check. The app works out a minimum risk level and the AI writes a personal safety plan. The AI can raise the level but never lower it. Works offline with a built-in plan. |
 | My journal | She writes or speaks what happened. The AI turns it into a dated, factual incident record and asks about missing details. Her own words are always kept. |
@@ -55,6 +56,14 @@ Requires Node.js 18 or newer. No packages to install.
 3. Type `1234` then `=`.
 4. Responders: open http://localhost:3000/responder.html and enter `RESPONDER_KEY`.
 5. Optional: with the server running, `npm run check` tests all four AI features with a made-up story.
+
+## Android app
+
+The Android app wraps the same pages with Capacitor and adds the Nearby plugin ([`MeshPlugin.java`](android/app/src/main/java/zw/co/ottotech/myspace/MeshPlugin.java)). It installs as "Calculator", blocks screenshots, hides its preview in recent apps and is never backed up.
+
+- GitHub Actions builds it on every push to `main` and publishes `calculator.apk` as the `android-latest` release.
+- Set the repository variable `API_BASE` (for example `https://my-space.vercel.app`) so the app can reach the online server. Nearby works without it.
+- Local build (needs JDK 21 and the Android SDK): `node scripts/build-www.mjs && npx cap sync android && cd android && ./gradlew assembleDebug`
 
 ## Deploy (Vercel)
 
