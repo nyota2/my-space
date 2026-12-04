@@ -41,7 +41,7 @@ async function post(pathname, body, timeoutMs = 45000) {
   }
 }
 
-export async function chat({ messages, json = false, temperature = 0.3, maxTokens = 900 }) {
+export async function chat({ messages, json = false, temperature = 0.3, maxTokens = 2500 }) {
   const body = { model: model(), messages, temperature, max_tokens: maxTokens };
   if (json) body.response_format = { type: 'json_object' };
   let data;
@@ -54,7 +54,12 @@ export async function chat({ messages, json = false, temperature = 0.3, maxToken
       data = await post('/chat/completions', body);
     } else throw e;
   }
-  const text = data?.choices?.[0]?.message?.content;
+  let text = data?.choices?.[0]?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) {
+    // Reasoning models sometimes use the whole budget thinking. Try once more.
+    data = await post('/chat/completions', body);
+    text = data?.choices?.[0]?.message?.content;
+  }
   if (typeof text !== 'string' || !text.trim()) throw new AppError('ai_empty', 502);
   return { text, model: data.model || body.model };
 }

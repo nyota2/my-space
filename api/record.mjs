@@ -16,7 +16,7 @@ ${text}
 """`;
 
   const { data } = await chatJSON(
-    { messages: [{ role: 'system', content: recordPrompt() }, { role: 'user', content: user }], temperature: 0.1, maxTokens: 1400 },
+    { messages: [{ role: 'system', content: recordPrompt() }, { role: 'user', content: user }], temperature: 0.1, maxTokens: 4000 },
     (o) => {
       const r = {};
       for (const f of FIELDS) r[f] = str(o[f], f === 'what_happened' ? 4000 : 400) || 'Not stated';

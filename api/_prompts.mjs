@@ -105,9 +105,9 @@ Also judge "danger" for the writer: "urgent" if she may be in danger right now o
 Choose one "topic": "home", "school", "relationships", "online", "health" or "other".
 
 ${isPost ? `Write "sisi_reply": a warm, short reply (2 to 4 sentences) from Sisi, the app's AI helper, that will be shown under her post. Believe her, name one practical next step, and if it fits, point to a feature of the app: the journal (to keep evidence), the danger check, Support (to talk to a trained responder) or Get help.
-${language(lang)}` : 'Set "sisi_reply" to "".'}
+Write "sisi_reply" in the same language as her text (English, Shona or Ndebele, as spoken in Zimbabwe). If her text mixes languages, use the main one.` : 'Set "sisi_reply" to "".'}
 
-"reason_for_user" explains kindly, in one or two sentences and in the same language as the text, what to change (for "revise") or that a responder will check it soon (for "hold"). Use "" for "publish".
+"reason_for_user" explains kindly, in one or two sentences and in the same language as the text, what to change (for "revise") or that a responder will check it soon (for "hold"). Never promise that someone will contact her: nobody knows who she is. If she may be in danger, tell her she can call Childline free on 116 or open Support in this app to talk to a responder now. Use "" for "publish".
 
 Reply with only a JSON object in exactly this shape:
 {

@@ -19,7 +19,7 @@ Her answers:
 ${answers.map((a, i) => `${i + 1}. ${a.question} Answer: ${a.answer}`).join('\n')}`;
 
   const { data } = await chatJSON(
-    { messages: [{ role: 'system', content: assessPrompt(lang) }, { role: 'user', content: user }], temperature: 0.2, maxTokens: 1000 },
+    { messages: [{ role: 'system', content: assessPrompt(lang) }, { role: 'user', content: user }], temperature: 0.2, maxTokens: 3500 },
     (o) => {
       let level = RANK[o.level] != null ? o.level : floor;
       if (RANK[level] < RANK[floor]) level = floor; // the AI can raise the level, never lower it

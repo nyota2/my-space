@@ -16,7 +16,7 @@ export default handler(async (body) => {
   const [mod, { data }] = await Promise.all([
     moderate(messages.at(-1).content),
     chatJSON(
-      { messages: [{ role: 'system', content: helperPrompt(lang) }, ...messages], temperature: 0.4, maxTokens: 600 },
+      { messages: [{ role: 'system', content: helperPrompt(lang) }, ...messages], temperature: 0.4, maxTokens: 2500 },
       (o) => {
         const reply = str(o.reply, 3000);
         if (!reply) throw new Error('Missing reply');
