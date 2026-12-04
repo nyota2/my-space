@@ -3,82 +3,165 @@
   "questions": [
     {
       "id": "weapon",
-      "text": { "en": "Has the person threatened you with a weapon, like a knife, gun, panga or any object?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Has the person threatened you with a weapon, like a knife, gun, panga or any object?",
+        "sn": "Munhu uyu akambokutyisidzira nechombo here, sebanga, pfuti, bakatwa kana chimwe chinhu?",
+        "nd": "Umuntu lo uke wakusongela ngesikhali yini, njengommese, isibhamu, ipanga loba enye into?"
+      },
       "weight": 4,
       "redFlag": true
     },
     {
       "id": "choke",
-      "text": { "en": "Has the person ever choked you or tried to stop you from breathing?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Has the person ever choked you or tried to stop you from breathing?",
+        "sn": "Munhu uyu akambokudzipa here kana kuedza kukutadzisa kufema?",
+        "nd": "Umuntu lo uke wakuminyanisa entanyeni yini kumbe wazama ukukuvimba ukuphefumula?"
+      },
       "weight": 4,
       "redFlag": true
     },
     {
       "id": "kill",
-      "text": { "en": "Has the person said they will kill you or someone you love?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Has the person said they will kill you or someone you love?",
+        "sn": "Munhu uyu akambotaura here kuti achakuuraya kana kuuraya munhu waunoda?",
+        "nd": "Umuntu lo uke wathi uzakubulala yini kumbe abulale umuntu omthandayo?"
+      },
       "weight": 4,
       "redFlag": true
     },
     {
       "id": "sexual",
-      "text": { "en": "Has anyone forced or pressured you into sexual acts?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Has anyone forced or pressured you into sexual acts?",
+        "sn": "Pane munhu akambokumanikidza kana kukusundidzira kuita zvepabonde here?",
+        "nd": "Kukhona umuntu oke wakubamba ngamandla kumbe wakucindezela ukuthi wenze okocansini yini?"
+      },
       "weight": 4,
       "redFlag": true
     },
     {
       "id": "self_harm",
-      "text": { "en": "Have you had thoughts of hurting yourself or ending your life?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Have you had thoughts of hurting yourself or ending your life?",
+        "sn": "Wakambova nepfungwa dzekuzvikuvadza kana kuzviuraya here?",
+        "nd": "Uke waba lemicabango yokuzilimaza kumbe ukuziqeda impilo yini?"
+      },
       "weight": 4,
       "redFlag": true
     },
     {
       "id": "worse",
-      "text": { "en": "Is the abuse happening more often, or getting worse?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Is the abuse happening more often, or getting worse?",
+        "sn": "Kushungurudzwa uku kuri kuitika kakawanda here, kana kuti kuri kuwedzera kuipa?",
+        "nd": "Ukuhlukunyezwa lokhu sekwenzeka kakhulu yini, kumbe sekuya ngokuba kubi?"
+      },
       "weight": 3
     },
     {
       "id": "locked",
-      "text": { "en": "Have you been locked in, or stopped from leaving, going to school or seeing people?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Have you been locked in, or stopped from leaving, going to school or seeing people?",
+        "sn": "Wakambovharirwa mumba here, kana kurambidzwa kubuda, kuenda kuchikoro kana kuona vanhu?",
+        "nd": "Uke wavalelwa endlini yini, kumbe wavinjelwa ukuphuma, ukuya esikolo loba ukubona abantu?"
+      },
       "weight": 3
     },
     {
       "id": "images",
-      "text": { "en": "Has anyone threatened to share private photos or videos of you?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Has anyone threatened to share private photos or videos of you?",
+        "sn": "Pane munhu akambokutyisidzira kuti achaparadzira mifananidzo kana mavhidhiyo ako akavanzika here?",
+        "nd": "Kukhona umuntu oke wakusongela ngokuthi uzasabalalisa imifanekiso loba amavidiyo akho ayimfihlo yini?"
+      },
       "weight": 3
     },
     {
       "id": "control",
-      "text": { "en": "Does the person check your phone, follow you, or control your money, food or school fees?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Does the person check your phone, follow you, or control your money, food or school fees?",
+        "sn": "Munhu uyu anotarisa foni yako here, kukutevera, kana kutonga mari yako, chikafu kana mari yechikoro?",
+        "nd": "Umuntu lo uyayihlola ifoni yakho yini, akulandele, kumbe alawule imali yakho, ukudla loba imali yesikolo?"
+      },
       "weight": 2
     },
     {
       "id": "safe_place",
-      "text": { "en": "Do you have a safe place to go and an adult you trust?", "sn": "", "nd": "" },
+      "text": {
+        "en": "Do you have a safe place to go and an adult you trust?",
+        "sn": "Une nzvimbo yakachengeteka yaungaenda uye munhu mukuru waunovimba naye here?",
+        "nd": "Ulendawo ephephileyo ongaya kuyo lomuntu omdala omethembayo yini?"
+      },
       "weight": 2,
       "riskIf": "no"
     }
   ],
-  "levels": { "high": 8, "medium": 4 },
+  "levels": {
+    "high": 8,
+    "medium": 4
+  },
   "fallbackPlan": [
     {
-      "title": { "en": "Tell someone you trust", "sn": "", "nd": "" },
-      "detail": { "en": "Choose one adult or friend you trust, like a teacher, aunt, nurse or neighbour, and tell them what is happening.", "sn": "", "nd": "" }
+      "title": {
+        "en": "Tell someone you trust",
+        "sn": "Udza munhu waunovimba naye",
+        "nd": "Tshela umuntu omethembayo"
+      },
+      "detail": {
+        "en": "Choose one adult or friend you trust, like a teacher, aunt, nurse or neighbour, and tell them what is happening.",
+        "sn": "Sarudza munhu mukuru kana shamwari imwe chete yaunovimba nayo, semudzidzisi, tete, mukoti kana muvakidzani, woivudza zviri kuitika.",
+        "nd": "Khetha umuntu omdala loba umngane oyedwa omethembayo, njengomfundisi, ubabakazi, umongikazi loba umakhelwane, umtshele okwenzakalayo."
+      }
     },
     {
-      "title": { "en": "Know your safe place", "sn": "", "nd": "" },
-      "detail": { "en": "Think of a place you can go quickly if you are in danger, like a neighbour's house, a church, a clinic or a police station.", "sn": "", "nd": "" }
+      "title": {
+        "en": "Know your safe place",
+        "sn": "Ziva nzvimbo yako yakachengeteka",
+        "nd": "Yazi indawo yakho ephephileyo"
+      },
+      "detail": {
+        "en": "Think of a place you can go quickly if you are in danger, like a neighbour's house, a church, a clinic or a police station.",
+        "sn": "Funga nzvimbo yaungakurumidza kuenda kana uri munjodzi, seimba yemuvakidzani, chechi, kiriniki kana kamba yemapurisa.",
+        "nd": "Cabanga ngendawo ongaya kuyo ngokuphangisa nxa usengozini, njengendlu yomakhelwane, isonto, ikliniki loba isiteshi samapholisa."
+      }
     },
     {
-      "title": { "en": "Keep your phone ready", "sn": "", "nd": "" },
-      "detail": { "en": "Keep your phone charged, with some airtime, and add a trusted person for SOS in Settings.", "sn": "", "nd": "" }
+      "title": {
+        "en": "Keep your phone ready",
+        "sn": "Gadzirira foni yako",
+        "nd": "Lungisa ifoni yakho"
+      },
+      "detail": {
+        "en": "Keep your phone charged, with some airtime, and add a trusted person for SOS in Settings.",
+        "sn": "Chengeta foni yako ine chaji neairtime, uye isa munhu waunovimba naye we-SOS muSettings.",
+        "nd": "Gcina ifoni yakho ilamandla le-airtime, ufake umuntu omethembayo we-SOS ku-Settings."
+      }
     },
     {
-      "title": { "en": "Keep evidence safe", "sn": "", "nd": "" },
-      "detail": { "en": "Write what happens in My journal. Keep photos of injuries and screenshots of messages.", "sn": "", "nd": "" }
+      "title": {
+        "en": "Keep evidence safe",
+        "sn": "Chengetedza humbowo",
+        "nd": "Gcina ubufakazi buphephile"
+      },
+      "detail": {
+        "en": "Write what happens in My journal. Keep photos of injuries and screenshots of messages.",
+        "sn": "Nyora zvinoitika muMy journal. Chengeta mifananidzo yemaronda nema-screenshot emameseji.",
+        "nd": "Bhala okwenzakalayo ku-My journal. Gcina imifanekiso yamanxeba lama-screenshot emilayezo."
+      }
     },
     {
-      "title": { "en": "Call for free help", "sn": "", "nd": "" },
-      "detail": { "en": "Call Childline free on 116, or see Get help for other services.", "sn": "", "nd": "" }
+      "title": {
+        "en": "Call for free help",
+        "sn": "Fona kuti ubatsirwe mahara",
+        "nd": "Fonela usizo lwamahala"
+      },
+      "detail": {
+        "en": "Call Childline free on 116, or see Get help for other services.",
+        "sn": "Fonera Childline mahara pa116, kana tarisa Get help kuti uwane mamwe masevhisi.",
+        "nd": "Fonela i-Childline mahala ku-116, kumbe ubone u-Get help ukuthola ezinye izinsizakalo."
+      }
     }
   ]
 }
