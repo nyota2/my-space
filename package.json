@@ -5,8 +5,7 @@
   "description": "A disguised safety app for girls in Zimbabwe, built on CAIMEX.",
   "type": "module",
   "scripts": {
-    "dev": "node server.mjs",
-    "start": "node server.mjs",
+    "dev": "node scripts/dev-server.mjs",
     "check": "node scripts/check.mjs"
   },
   "engines": {
