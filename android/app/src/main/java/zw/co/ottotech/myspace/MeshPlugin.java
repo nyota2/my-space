@@ -12,6 +12,7 @@ import android.location.LocationManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -85,6 +86,15 @@ public class MeshPlugin extends Plugin {
     private volatile boolean inBackground = false;
     private final Set<String> peers = ConcurrentHashMap.newKeySet();
     private final Set<String> pending = ConcurrentHashMap.newKeySet();
+    private final Map<String, String> found = new ConcurrentHashMap<>(); // endpoint id -> its name
+    private final Runnable retry = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            for (String id : found.keySet()) if (!peers.contains(id) && !pending.contains(id)) connect(id);
+            main.postDelayed(this, 8000);
+        }
+    };
     private final Map<String, Boolean> seen = new LinkedHashMap<String, Boolean>(64, 0.75f, false) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, Boolean> e) { return size() > 1000; }
@@ -104,9 +114,11 @@ public class MeshPlugin extends Plugin {
     }
 
     // ---------- permissions ----------
-    // Android 12 and older find nearby phones through location; Android 13 and newer do not need it.
+    private static final String TAG = "MySpaceMesh";
+
+    // Google Nearby needs precise location to scan for phones, on every Android version.
     private boolean needsLocation() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
+        return true;
     }
 
     private String[] neededAliases() {
@@ -224,9 +236,14 @@ public class MeshPlugin extends Plugin {
         DiscoveryOptions disc = new DiscoveryOptions.Builder().setStrategy(STRATEGY).build();
         client.startAdvertising(myName, SERVICE_ID, lifecycle, adv)
             .addOnSuccessListener(v -> client.startDiscovery(SERVICE_ID, discovery, disc)
-                .addOnSuccessListener(x -> call.resolve())
-                .addOnFailureListener(e -> { halt(); call.reject(explain(e)); }))
-            .addOnFailureListener(e -> { halt(); call.reject(explain(e)); });
+                .addOnSuccessListener(x -> {
+                    Log.i(TAG, "started as " + myName);
+                    main.removeCallbacks(retry);
+                    main.postDelayed(retry, 8000);
+                    call.resolve();
+                })
+                .addOnFailureListener(e -> { Log.w(TAG, "discovery failed: " + reason(e)); halt(); call.reject(explain(e)); }))
+            .addOnFailureListener(e -> { Log.w(TAG, "advertising failed: " + reason(e)); halt(); call.reject(explain(e)); });
     }
 
     // Turn a failure into something the app can explain in plain words.
@@ -238,6 +255,8 @@ public class MeshPlugin extends Plugin {
 
     private void halt() {
         running = false;
+        main.removeCallbacks(retry);
+        found.clear();
         try {
             client.stopAdvertising();
             client.stopDiscovery();
@@ -258,21 +277,31 @@ public class MeshPlugin extends Plugin {
     private final EndpointDiscoveryCallback discovery = new EndpointDiscoveryCallback() {
         @Override
         public void onEndpointFound(@NonNull String id, @NonNull DiscoveredEndpointInfo info) {
-            if (!SERVICE_ID.equals(info.getServiceId()) || peers.contains(id) || pending.contains(id)) return;
-            // Both phones see each other; only the one with the smaller name asks, so requests do not collide.
+            if (!SERVICE_ID.equals(info.getServiceId())) return;
             String other = info.getEndpointName();
-            long delay = myName.compareTo(other) < 0 ? 0 : 6000;
+            Log.i(TAG, "found " + other + " (" + id + ")");
+            found.put(id, other);
+            if (peers.contains(id) || pending.contains(id)) return;
+            // Both phones see each other; the one with the smaller name asks first, so requests do not collide.
+            // The other one tries too after a few seconds, in case the first request fails.
+            long delay = myName.compareTo(other) < 0 ? 0 : 4000;
             main.postDelayed(() -> connect(id), delay);
         }
 
         @Override
-        public void onEndpointLost(@NonNull String id) { }
+        public void onEndpointLost(@NonNull String id) {
+            Log.i(TAG, "lost " + id);
+            found.remove(id);
+        }
     };
 
     private void connect(String id) {
         if (!running || peers.contains(id) || pending.contains(id)) return;
         pending.add(id);
-        client.requestConnection(myName, id, lifecycle).addOnFailureListener(e -> pending.remove(id));
+        client.requestConnection(myName, id, lifecycle).addOnFailureListener(e -> {
+            Log.w(TAG, "connect to " + id + " failed: " + reason(e) + " (will retry)");
+            pending.remove(id);
+        });
     }
 
     private final ConnectionLifecycleCallback lifecycle = new ConnectionLifecycleCallback() {
@@ -285,6 +314,7 @@ public class MeshPlugin extends Plugin {
         @Override
         public void onConnectionResult(@NonNull String id, @NonNull ConnectionResolution result) {
             pending.remove(id);
+            Log.i(TAG, "connection " + id + ": " + result.getStatus().getStatusCode());
             if (result.getStatus().isSuccess()) {
                 peers.add(id);
                 emitPeers();
@@ -294,6 +324,7 @@ public class MeshPlugin extends Plugin {
 
         @Override
         public void onDisconnected(@NonNull String id) {
+            Log.i(TAG, "disconnected " + id);
             peers.remove(id);
             pending.remove(id);
             emitPeers();
