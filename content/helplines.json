@@ -1,66 +1,204 @@
 {
-  "_help": "Shalom: call or check the official website for EVERY number before the demo. Fill in 'phone', set 'verified' to true, and write how you checked it in 'checked'. Entries with an empty phone show 'Number being checked'. Add more services if you find them (clinics, one-stop centres, legal aid).",
-  "_found": "Numbers in '_candidate' were found online on 4 Dec 2026 but have NOT been called yet. They are NOT shown in the app. After you call one and it works, copy it into 'phone', set 'verified' to true and fill in 'checked'.",
+  "_help": "Shalom: call every number marked confirmed:false. If it works, set confirmed to true and write the date and who answered in 'checked'. If it does not work, delete it. Numbers with confirmed:false are shown in the app with the note 'Found in public listings, not yet confirmed by our team'. 'net' is all, econet, netone, telecel, office or whatsapp.",
   "services": [
     {
       "id": "childline",
       "name": "Childline Zimbabwe",
-      "what": { "en": "Free, confidential help for children and young people up to 18, any time, in English, Shona and Ndebele.", "sn": "Rubatsiro rwemahara uye rwakavanzika kuvana nevechidiki vari pasi pemakore 18, chero nguva, muChirungu, chiShona nechiNdebele.", "nd": "Usizo lwamahala njalo oluyimfihlo kubantwana labatsha abangaphansi kweminyaka eyi-18, nini lanini, ngesiNgisi, isiShona lesiNdebele." },
-      "phone": "116",
-      "_candidate": "116 (free from all networks). WhatsApp: +263 732 116 116 or +263 719 116 116. Sources: childline.org.zw, Child Helpline International, UNICEF Zimbabwe.",
+      "what": {
+        "en": "Free, confidential help for children and young people up to 18, any time, in English, Shona and Ndebele.",
+        "sn": "Rubatsiro rwemahara uye rwakavanzika kuvana nevechidiki vari pasi pemakore 18, chero nguva, muChirungu, chiShona nechiNdebele.",
+        "nd": "Usizo lwamahala njalo oluyimfihlo kubantwana labatsha abangaphansi kweminyaka eyi-18, nini lanini, ngesiNgisi, isiShona lesiNdebele."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "116",
+          "net": "all",
+          "kind": "call",
+          "confirmed": true
+        },
+        {
+          "n": "+263 732 116 116",
+          "net": "whatsapp",
+          "kind": "whatsapp",
+          "confirmed": false
+        },
+        {
+          "n": "+263 719 116 116",
+          "net": "whatsapp",
+          "kind": "whatsapp",
+          "confirmed": false
+        }
+      ],
+      "checked": "116 confirmed by UNICEF Zimbabwe (unicef.org/zimbabwe). WhatsApp numbers from public directories (findahelpline.com), not yet called."
     },
     {
       "id": "gbv575",
       "name": "National GBV Call Centre",
-      "what": { "en": "Free national line for gender-based violence. They connect you to the police Victim Friendly Unit or to counselling.", "sn": "Nhamba yenyika yemahara yemhirizhonga yechikadzi. Vanokubatanidza neVictim Friendly Unit yemapurisa kana kunyaradzwa.", "nd": "Inombolo yelizwe lonke yamahala yodlakela olusekelwe kubulili. Bakuxhumanisa le-Victim Friendly Unit yamapholisa kumbe ukwelulekwa." },
-      "phone": "",
-      "_candidate": "575 (toll-free). Source: The Herald, launch of the National GBV Call Centre; UN Women Global Database.",
+      "what": {
+        "en": "Free national line for gender-based violence. They connect you to the police Victim Friendly Unit or to counselling.",
+        "sn": "Nhamba yenyika yemahara yemhirizhonga yechikadzi. Vanokubatanidza neVictim Friendly Unit yemapurisa kana kunyaradzwa.",
+        "nd": "Inombolo yelizwe lonke yamahala yodlakela olusekelwe kubulili. Bakuxhumanisa le-Victim Friendly Unit yamapholisa kumbe ukwelulekwa."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "575",
+          "net": "all",
+          "kind": "call",
+          "confirmed": true
+        }
+      ],
+      "checked": "575 toll-free confirmed by government launch reports in The Herald (herald.co.zw). Not yet called by our team."
+    },
+    {
+      "id": "police",
+      "name": "Zimbabwe Republic Police (emergency)",
+      "free": true,
+      "what": {
+        "en": "Police emergency line. You can also walk into any police station, any time, and ask for the Victim Friendly Unit.",
+        "sn": "Nhamba yemapurisa yenjodzi. Unogonawo kupinda pachiteshi chemapurisa chipi zvacho, chero nguva, wobvunza Victim Friendly Unit.",
+        "nd": "Inombolo yamapholisa yengozi. Ungangena lakuloba yisiphi isiteshi samapholisa, nini lanini, ucele i-Victim Friendly Unit."
+      },
+      "phones": [
+        {
+          "n": "995",
+          "net": "all",
+          "kind": "call",
+          "confirmed": false
+        }
+      ],
+      "checked": "995 listed by several public sources (therapyroute.com, gov.uk Zimbabwe guidance). Not yet called."
     },
     {
       "id": "musasa",
       "name": "Musasa Project",
-      "what": { "en": "Counselling, shelter and support for women and girls facing gender-based violence. Free 24-hour helpline.", "sn": "Kunyaradzwa, pekugara nerubatsiro kuvakadzi nevasikana vari kusangana nemhirizhonga yechikadzi. Nhamba yemahara maawa 24.", "nd": "Ukwelulekwa, indawo yokuhlala losizo kwabesifazane lamantombazana abahlukunyezwayo. Inombolo yamahala amahora angu-24." },
-      "phone": "",
-      "_candidate": "Musasa publishes a different free number for each network (Econet, NetOne, Telecel). Older listings show 080 800 74 and office +263 242 706 284. Check musasa.co.zw or their Facebook page for the current numbers.",
+      "what": {
+        "en": "Counselling, shelter and support for women and girls facing gender-based violence. Free 24-hour helpline.",
+        "sn": "Kunyaradzwa, pekugara nerubatsiro kuvakadzi nevasikana vari kusangana nemhirizhonga yechikadzi. Nhamba yemahara maawa 24.",
+        "nd": "Ukwelulekwa, indawo yokuhlala losizo kwabesifazane lamantombazana abahlukunyezwayo. Inombolo yamahala amahora angu-24."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "08080074",
+          "net": "econet",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "08010074",
+          "net": "netone",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0731 080 074",
+          "net": "telecel",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0775 442 300",
+          "net": "whatsapp",
+          "kind": "whatsapp",
+          "confirmed": false
+        },
+        {
+          "n": "0242 706 284",
+          "net": "office",
+          "kind": "call",
+          "confirmed": false
+        }
+      ],
+      "checked": "From public directories (therapyroute.com, gmc.org.zw). Not yet called."
     },
     {
       "id": "vfu",
       "name": "Zimbabwe Republic Police: Victim Friendly Unit",
-      "what": { "en": "Police officers trained to help survivors of abuse and sexual violence. Ask for the Victim Friendly Unit at any police station.", "sn": "Mapurisa akadzidziswa kubatsira vakashungurudzwa nevakabatwa chibharo. Bvunza Victim Friendly Unit pachiteshi chemapurisa chipi zvacho.", "nd": "Amapholisa aqeqeshelwe ukusiza abahlukunyezwayo labadlwengulweyo. Cela i-Victim Friendly Unit kuloba yisiphi isiteshi samapholisa." },
-      "phone": "",
-      "_candidate": "Toll-free by network: Econet 08080544, NetOne 08010149, Telecel 0735342874 (listed as ZRP numbers by TherapyRoute; not yet confirmed on a ZRP page).",
+      "what": {
+        "en": "Police officers trained to help survivors of abuse and sexual violence. Ask for the Victim Friendly Unit at any police station.",
+        "sn": "Mapurisa akadzidziswa kubatsira vakashungurudzwa nevakabatwa chibharo. Bvunza Victim Friendly Unit pachiteshi chemapurisa chipi zvacho.",
+        "nd": "Amapholisa aqeqeshelwe ukusiza abahlukunyezwayo labadlwengulweyo. Cela i-Victim Friendly Unit kuloba yisiphi isiteshi samapholisa."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "08080544",
+          "net": "econet",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "08010149",
+          "net": "netone",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0735 342 874",
+          "net": "telecel",
+          "kind": "call",
+          "confirmed": false
+        }
+      ],
+      "checked": "Toll-free numbers listed by therapyroute.com as police numbers. Not yet confirmed on a police page or called."
     },
     {
       "id": "adult_rape_clinic",
       "name": "Adult Rape Clinic (Parirenyatwa Hospital, Harare)",
-      "what": { "en": "Free medical care and counselling after sexual assault, for ages 16 and over. Go within 72 hours if you can, to prevent HIV and pregnancy.", "sn": "Kurapwa uye kunyaradzwa mahara mushure mekubatwa chibharo, kune vane makore 16 zvichikwira. Enda mukati memaawa 72 kana uchikwanisa, kudzivirira HIV nepamuviri.", "nd": "Ukwelatshwa lokwelulekwa kwamahala ngemva kokudlwengulwa, kwabaleminyaka eyi-16 kusiya phezulu. Hamba phakathi kwamahora angu-72 nxa ungakwenza, ukuvikela i-HIV lokuthatha isisu." },
-      "phone": "",
-      "_candidate": "24-hour toll-free 08080472 (free for Econet); 0775 672 770 (all networks); office +263 242 793 572. Sources: adultrapeclinic.org.zw (via Pindula), TherapyRoute.",
+      "what": {
+        "en": "Free medical care and counselling after sexual assault, for ages 16 and over. Go within 72 hours if you can, to prevent HIV and pregnancy.",
+        "sn": "Kurapwa uye kunyaradzwa mahara mushure mekubatwa chibharo, kune vane makore 16 zvichikwira. Enda mukati memaawa 72 kana uchikwanisa, kudzivirira HIV nepamuviri.",
+        "nd": "Ukwelatshwa lokwelulekwa kwamahala ngemva kokudlwengulwa, kwabaleminyaka eyi-16 kusiya phezulu. Hamba phakathi kwamahora angu-72 nxa ungakwenza, ukuvikela i-HIV lokuthatha isisu."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "08080472",
+          "net": "econet",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0775 672 770",
+          "net": "all",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0242 793 572",
+          "net": "office",
+          "kind": "call",
+          "confirmed": false
+        }
+      ],
+      "checked": "From adultrapeclinic.org.zw (via Pindula) and therapyroute.com. Not yet called."
     },
     {
       "id": "legal",
       "name": "Zimbabwe Women Lawyers Association (ZWLA)",
-      "what": { "en": "Free legal help for women and girls, including protection orders and going to court.", "sn": "Rubatsiro rwemutemo rwemahara kuvakadzi nevasikana, kusanganisira maprotection order nekuenda kudare.", "nd": "Usizo lwezomthetho lwamahala kwabesifazane lamantombazana, kugoqela ama-protection order lokuya enkantolo." },
-      "phone": "",
-      "_candidate": "Hotline 0782 900 900; Harare office +263 242 706 676 / 708 491, 17 Fife Avenue, Harare. Sources: Gender and Media Connect directory, African Commission NGO listing. Check zwla.co.zw.",
+      "what": {
+        "en": "Free legal help for women and girls, including protection orders and going to court.",
+        "sn": "Rubatsiro rwemutemo rwemahara kuvakadzi nevasikana, kusanganisira maprotection order nekuenda kudare.",
+        "nd": "Usizo lwezomthetho lwamahala kwabesifazane lamantombazana, kugoqela ama-protection order lokuya enkantolo."
+      },
       "free": true,
-      "verified": false,
-      "checked": ""
+      "phones": [
+        {
+          "n": "0782 900 900",
+          "net": "all",
+          "kind": "call",
+          "confirmed": false
+        },
+        {
+          "n": "0242 706 676",
+          "net": "office",
+          "kind": "call",
+          "confirmed": false
+        }
+      ],
+      "checked": "From the Gender and Media Connect directory and the African Commission NGO listing. Not yet called."
     }
   ]
 }

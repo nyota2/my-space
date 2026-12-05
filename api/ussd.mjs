@@ -33,7 +33,7 @@ const S = {
     medium: 'There are warning signs. Tell one adult you trust, keep 116 in mind, and know where you could go if things get worse.',
     low: 'Thank you for checking. If anything changes or you feel unsafe, dial again or call Childline free on 116.',
     rights: 'Know my rights', more: 'More', back: 'Back', again: 'Ask again', menu: 'Menu',
-    lines: 'Childline: 116 (free, 24 hours)\nPolice: ask for the Victim Friendly Unit at any station.\nMore numbers in the My Space app.',
+    lines: 'Childline 116 (free, 24 hours)\nGBV line 575 (free)\nPolice 995. At any station, ask for the Victim Friendly Unit.\nMore numbers in the My Space app.',
     invalid: 'Please choose a number from the list.',
   },
   sn: {
@@ -47,7 +47,7 @@ const S = {
     medium: 'Pane zviratidzo zvekuti uchenjere. Udza munhu mukuru waunovimba naye, rangarira 116, uye ziva kwaungaenda kana zvikawedzera.',
     low: 'Ndatenda nekuongorora. Kana zvikachinja kana ukanzwa usina kuchengeteka, fonera zvakare kana kufonera Childline pa 116 mahara.',
     rights: 'Kodzero dzangu', more: 'Zvimwe', back: 'Dzokera', again: 'Bvunza zvakare', menu: 'Menyu',
-    lines: 'Childline: 116 (mahara, maawa 24)\nMapurisa: bvunza Victim Friendly Unit pachiteshi chipi zvacho.\nDzimwe nhamba dziri muapp ye My Space.',
+    lines: 'Childline 116 (mahara, maawa 24)\nMhirizhonga yechikadzi 575 (mahara)\nMapurisa 995. Pachiteshi, bvunza Victim Friendly Unit.\nDzimwe nhamba dziri muapp ye My Space.',
     invalid: 'Sarudza nhamba iri parunyorwa.',
   },
   nd: {
@@ -61,7 +61,7 @@ const S = {
     medium: 'Kukhona izibonakaliso zokuqaphela. Tshela umuntu omdala omthembayo, khumbula u-116, njalo wazi lapho ongaya khona nxa izinto zisiba zimbi.',
     low: 'Siyabonga ngokuhlola. Nxa kuguquka loba uzwa ungaphephanga, phinda ufonele loba ufonele iChildline ku-116 mahala.',
     rights: 'Amalungelo ami', more: 'Okunye', back: 'Emuva', again: 'Buza futhi', menu: 'Imenyu',
-    lines: 'Childline: 116 (mahala, amahora angu-24)\nAmapholisa: cela i-Victim Friendly Unit kuloba yisiphi isiteshi.\nEzinye izinombolo ziku-app ye-My Space.',
+    lines: 'Childline 116 (mahala, amahora angu-24)\nUdlakela lobulili 575 (mahala)\nAmapholisa 995. Esiteshini, cela i-Victim Friendly Unit.\nEzinye izinombolo ziku-app ye-My Space.',
     invalid: 'Khetha inombolo esohlwini.',
   },
 };

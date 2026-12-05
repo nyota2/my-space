@@ -73,6 +73,7 @@ async function openApp() {
   renderTabs();
   if (!d.settings?.welcomed) welcome(0);
   else go('community');
+  if (missedSos) { showMeshAlert(missedSos); missedSos = null; }
 }
 
 // ---------- first-time welcome ----------
@@ -152,7 +153,9 @@ async function welcome(step) {
 function quickExit() {
   stopTimer();
   stopDictation();
-  mesh.stop();
+  // Her screen is cleared either way. If she chose it, her phone keeps passing other girls' SOS on.
+  if (mesh.state().running && vault.get()?.settings?.meshStay !== false) mesh.hide();
+  else mesh.stop();
   $('#meshAlert')?.remove();
   vault.lock();
   busy = false;
@@ -975,11 +978,22 @@ screens.help = () => {
         <li class="card service">
           <div><strong>${esc(s.name)}</strong> ${s.free ? `<span class="badge">${T('help.free')}</span>` : ''}
           <p class="small">${esc(tx(s.what))}</p></div>
-          ${s.phone ? `<a class="btn primary" href="tel:${esc(s.phone.replace(/\s+/g, ''))}">${icon('phone', 16)} ${T('help.call')} ${esc(s.phone)}</a>` : `<span class="muted small">${T('help.verifying')}</span>`}
+          <div class="phones">${(s.phones || []).map(phoneLink).join('')}</div>
+          ${(s.phones || []).some((p) => !p.confirmed) ? `<p class="muted small">* ${T('help.unconfirmed')}</p>` : ''}
         </li>`).join('')}
     </ul>`;
   $('#sosBtn')?.addEventListener('click', sendSOS);
 };
+
+// One button per number. WhatsApp numbers open a chat; the rest dial.
+function phoneLink(p) {
+  const digits = p.n.replace(/[^\d+]/g, '');
+  const intl = digits.startsWith('+') ? digits.slice(1) : digits.replace(/^0/, '263');
+  const href = p.kind === 'whatsapp' ? `https://wa.me/${intl}` : `tel:${digits}`;
+  const net = T(`help.net.${p.net}`);
+  return `<a class="btn ${p.confirmed ? 'primary' : ''} phone-btn" href="${esc(href)}" ${p.kind === 'whatsapp' ? 'target="_blank" rel="noopener"' : ''}>
+    ${icon('phone', 16)} <span><b>${esc(p.n.replace(/^[+]263 ?/, '0'))}</b><small>${esc(net)}${p.confirmed ? '' : ' *'}</small></span></a>`;
+}
 
 function sendSOS() {
   const c = vault.get().contact;
@@ -1035,21 +1049,33 @@ function showMeshAlert(m) {
   $('#meshAlertOpen').addEventListener('click', () => { $('#meshAlert')?.remove(); go('nearby'); });
 }
 
+let missedSos = null;
 mesh.on((type, data) => {
-  if (type === 'message' && data.type === 'sos' && !data.mine) showMeshAlert(data);
-  if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(t('nearby.error', { msg: data }), 'warn');
+  if (type === 'message' && data.type === 'sos' && !data.mine) {
+    if (appEl.hidden) missedSos = data;
+    else showMeshAlert(data);
+  }
+  if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();
 });
+
+function meshError(err) {
+  const msg = String(err?.message || err || '');
+  if (/permission|nearby_error_803[0-9]/i.test(msg)) return t('nearby.denied');
+  if (/bluetooth_off/.test(msg)) return t('nearby.btOff');
+  if (/location_off/.test(msg)) return t('nearby.locOff');
+  if (/8007/.test(msg)) return t('nearby.radio');
+  return t('nearby.error', { msg });
+}
 
 async function startMesh() {
   if (mesh.state().running) return true;
   keepOpen = true; // the permission pop-up must not lock the app
   try {
-    await mesh.start();
+    await mesh.start({ alert: t('nearby.notify') });
     return true;
   } catch (err) {
-    const msg = String(err?.message || err || '');
-    if ($('#meshErr')) $('#meshErr').innerHTML = notice(/permission/i.test(msg) ? t('nearby.denied') : t('nearby.error', { msg }), 'warn');
+    if ($('#meshErr')) $('#meshErr').innerHTML = notice(meshError(err), 'warn');
     return false;
   } finally {
     setTimeout(() => { keepOpen = false; }, 1000);
@@ -1061,7 +1087,9 @@ function currentPosition() {
     if (!navigator.geolocation) return resolve(null);
     keepOpen = true;
     const done = (p) => { setTimeout(() => { keepOpen = false; }, 1000); resolve(p); };
-    navigator.geolocation.getCurrentPosition(done, () => done(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 120000 });
+    navigator.geolocation.getCurrentPosition(done, () => {
+      navigator.geolocation.getCurrentPosition(done, () => done(null), { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 });
+    }, { enableHighAccuracy: true, timeout: 7000, maximumAge: 120000 });
   });
 }
 
@@ -1080,6 +1108,7 @@ screens.nearby = () => {
       <button type="button" class="btn" id="meshToggle"></button>
     </div>
     <div id="meshErr"></div>
+    <label class="check"><input type="checkbox" id="meshStay" ${vault.get()?.settings?.meshStay !== false ? 'checked' : ''}> <span>${T('nearby.stay')}<small class="muted">${T('nearby.stayHint')}</small></span></label>
     <div class="card sos-card">
       <button type="button" class="btn danger wide" id="meshSos">${icon('alert', 18)} ${T('nearby.sos')}</button>
       <p class="muted small">${T('nearby.sosHint')}</p>
@@ -1093,6 +1122,11 @@ screens.nearby = () => {
       <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
     </form>`;
   paintNearby();
+
+  $('#meshStay').addEventListener('change', async (e) => {
+    const on = e.target.checked;
+    await vault.update((v) => { v.settings.meshStay = on; });
+  });
 
   $('#meshToggle').addEventListener('click', async () => {
     $('#meshErr').innerHTML = '';
@@ -1116,7 +1150,7 @@ screens.nearby = () => {
       const live = mesh.state().peers > 0;
       if ($('#sosNote')) $('#sosNote').innerHTML = notice(live ? t('nearby.sosSent') : t('nearby.sosQueued'), live ? 'ok' : 'info');
     } catch (err) {
-      if ($('#sosNote')) $('#sosNote').innerHTML = notice(t('nearby.error', { msg: String(err?.message || '') }), 'warn');
+      if ($('#sosNote')) $('#sosNote').innerHTML = notice(meshError(err), 'warn');
     } finally {
       busy = false;
     }
@@ -1133,7 +1167,7 @@ screens.nearby = () => {
     if (!(await startMesh())) return;
     input.value = '';
     try { await mesh.send({ type: 'msg', alias: meshAlias(), body: text }); } catch (err) {
-      $('#meshErr').innerHTML = notice(t('nearby.error', { msg: String(err?.message || '') }), 'warn');
+      $('#meshErr').innerHTML = notice(meshError(err), 'warn');
     }
   });
 };
