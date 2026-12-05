@@ -74,6 +74,7 @@ async function openApp() {
   if (!d.settings?.welcomed) welcome(0);
   else go('community');
   if (missedSos) { showMeshAlert(missedSos); missedSos = null; }
+  if (mesh.supported() && d.settings?.meshOff !== true && d.settings?.welcomed) startMesh().then(paintNearbyFeed);
 }
 
 // ---------- first-time welcome ----------
@@ -136,6 +137,7 @@ async function welcome(step) {
     tabsEl.hidden = false;
     document.body.classList.remove('welcome-mode');
     go('community');
+    if (mesh.supported()) startMesh().then(paintNearbyFeed);
   };
   $('#wLater').addEventListener('click', finish);
   $('#wCode').addEventListener('submit', async (e) => {
@@ -275,11 +277,77 @@ screens.community = async () => {
       <button type="button" class="topic ${feedTopic === '' ? 'on' : ''}" data-topic="">${T('topic.all')}</button>
       ${TOPICS.map((k) => `<button type="button" class="topic ${feedTopic === k ? 'on' : ''}" data-topic="${k}">${T(`topic.${k}`)}</button>`).join('')}
     </div>
+    <div id="flash">${flash}</div>
+    <div id="nearbyFeed"></div>
     <div id="feed">${spinner(t('feed.loading'))}</div>`;
+  flash = '';
+  paintNearbyFeed();
 
   view.querySelectorAll('[data-topic]').forEach((b) => b.addEventListener('click', () => { feedTopic = b.dataset.topic; screens.community(); }));
   await loadFeed();
 };
+
+let flash = '';
+const PHONE_RE = /\+?\d[\d\s-]{7,}\d/;
+const URGENT_RE = /\b(kill (my ?self|me)|suicid\w*|want(ed)? to die|end (my life|it all)|no reason to live|better off without me|(if|when) i (disappear(ed)?|was gone|died)|nobody would (miss|notice)|can'?t go on|zvekuzviuraya|kuzviuraya|ndoda kufa|ngifuna ukufa|ukuzibulala)\b/i;
+
+function nearbyCard(m) {
+  const me = meshAlias();
+  const heard = mesh.heardBy(m.id, me);
+  const n = mesh.hearCount(m.id);
+  return `
+    <article class="post nearby-post">
+      <header class="post-head">
+        ${avatar(m.alias)}
+        <div class="post-meta">
+          <strong>${esc(m.alias)}${m.mine ? ` <span class="you">${T('feed.you')}</span>` : ''}</strong>
+          <span class="muted small">${esc(ago(new Date(m.ts).toISOString()))} · ${T(`topic.${m.topic}`)} · ${icon('nearby', 12)} ${T('nearby.viaBt')}</span>
+        </div>
+      </header>
+      <p class="post-body">${esc(m.body)}</p>
+      <footer class="post-actions">
+        <button type="button" class="act hear ${heard ? 'on' : ''}" data-nhear="${esc(m.id)}" ${m.mine ? 'disabled' : ''}>${icon('heart', 18)}<span>${T('feed.hear')}</span><b>${n || ''}</b></button>
+      </footer>
+    </article>`;
+}
+
+function paintNearbyFeed() {
+  const box = $('#nearbyFeed');
+  if (!box || !mesh.supported()) return;
+  const { running, peers } = mesh.state();
+  const list = mesh.posts().filter((m) => !feedTopic || m.topic === feedTopic);
+  const status = running
+    ? `<span class="dot ${peers ? 'on' : 'wait'}"></span> ${peers ? T('nearby.statusPeers', { n: peers }) : T('nearby.statusSearching')}`
+    : `<span class="dot"></span> ${T('nearby.statusOff')} <button type="button" class="btn small-btn" id="btOn">${T('nearby.turnOn')}</button>`;
+  box.innerHTML = `
+    <div class="bt-bar">${icon('nearby', 16)} ${status}</div>
+    ${list.length ? `<h2 class="nearby-h">${T('nearby.feedTitle')}</h2>${list.map(nearbyCard).join('')}` : ''}`;
+  $('#btOn')?.addEventListener('click', async () => {
+    await vault.update((v) => { v.settings.meshOff = false; });
+    await startMesh();
+    paintNearbyFeed();
+  });
+  box.querySelectorAll('[data-nhear]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.disabled || b.classList.contains('on')) return;
+    try {
+      await mesh.hear(b.dataset.nhear, meshAlias());
+      navigator.vibrate?.(15);
+    } catch { /* not connected: it still counts here */ }
+    paintNearbyFeed();
+  }));
+}
+
+// Post to phones nearby over Bluetooth (no internet). Basic checks happen on the phone,
+// because the AI check needs the internet.
+async function postNearby(text, topic) {
+  if (PHONE_RE.test(text)) return { error: t('compose.revise.phone') };
+  if (!(await startMesh())) return { error: t('nearby.denied') };
+  await mesh.send({ type: 'post', alias: meshAlias(), body: text, topic });
+  const live = mesh.state().peers > 0;
+  flash = notice(live ? t('compose.viaBt', { n: mesh.state().peers }) : t('compose.btQueued'), live ? 'ok' : 'info')
+    + (URGENT_RE.test(text) ? urgentBox() : '');
+  return { ok: true };
+}
 
 async function loadFeed(before) {
   const box = $('#feed');
@@ -301,7 +369,7 @@ async function loadFeed(before) {
     $('#moreBtn')?.addEventListener('click', () => loadFeed(res.next));
     bindPostActions(box);
   } catch (err) {
-    if (box && !before) box.innerHTML = notice(friendlyError(err, t), 'warn') + `<button type="button" class="btn" data-go="community">${icon('refresh', 18)} ${T('feed.retry')}</button>`;
+    if (box && !before) box.innerHTML = notice(err?.code === 'offline' && mesh.supported() ? t('feed.offlineBt') : friendlyError(err, t), 'warn') + `<button type="button" class="btn" data-go="community">${icon('refresh', 18)} ${T('feed.retry')}</button>`;
   }
 }
 
@@ -370,9 +438,19 @@ screens.compose = () => {
     btn.disabled = true;
     msg.innerHTML = spinner(t('compose.checking'));
     busy = true;
+    const topic = new FormData(e.target).get('topic');
+    const viaBt = async () => {
+      const b = await postNearby(text, topic);
+      if (b.error) msg.innerHTML = notice(b.error, 'warn');
+      else go('community');
+    };
     try {
-      const r = await community({ action: 'create', body: text, topic: new FormData(e.target).get('topic') });
+      if (!navigator.onLine && mesh.supported()) { await viaBt(); return; }
+      const r = await community({ action: 'create', body: text, topic });
       if (!stillOpen()) return;
+      if (r.result !== 'revise' && r.result !== 'held' && r.danger !== 'urgent' && mesh.state().running) {
+        mesh.send({ type: 'post', alias: meshAlias(), body: text, topic }).catch(() => {});
+      }
       if (r.result === 'revise') {
         msg.innerHTML = notice(r.reason || t(`compose.revise.${r.reason_code}`) || t('compose.revise.identifying'), 'warn');
       } else {
@@ -382,6 +460,7 @@ screens.compose = () => {
         if (r.danger === 'urgent') $('#postMsg')?.insertAdjacentHTML('beforeend', urgentBox());
       }
     } catch (err) {
+      if (err?.code === 'offline' && mesh.supported()) { await viaBt(); return; }
       msg.innerHTML = notice(err.code === 'too_many' ? t('error.tooMany') : friendlyError(err, t), 'warn');
     } finally {
       busy = false;
@@ -1013,7 +1092,7 @@ function sendSOS() {
 }
 
 // ---------- nearby (Bluetooth, no network) ----------
-const meshAlias = () => ident()?.alias || t('nearby.friend');
+const meshAlias = () => ident()?.alias || `${t('nearby.friend')} ${(parseInt(String(ident()?.key || '0').slice(0, 6), 16) % 900) + 100}`;
 
 function meshMsg(m) {
   const where = m.lat != null
@@ -1035,7 +1114,7 @@ function paintNearby() {
   $('#meshState').textContent = !running ? t('nearby.statusOff') : peers ? t('nearby.statusPeers', { n: peers }) : t('nearby.statusSearching');
   $('#meshToggle').textContent = running ? t('nearby.turnOff') : t('nearby.turnOn');
   $('#meshToggle').className = `btn ${running ? '' : 'primary'}`;
-  $('#meshList').innerHTML = mesh.messages.length ? mesh.messages.map(meshMsg).join('') : `<div class="empty">${T('nearby.empty')}</div>`;
+  $('#meshList').innerHTML = mesh.chat().length ? mesh.chat().map(meshMsg).join('') : `<div class="empty">${T('nearby.empty')}</div>`;
 }
 
 function showMeshAlert(m) {
@@ -1055,6 +1134,7 @@ mesh.on((type, data) => {
     if (appEl.hidden) missedSos = data;
     else showMeshAlert(data);
   }
+  if (type === 'hear' || type === 'state' || (type === 'message' && data.type === 'post')) paintNearbyFeed();
   if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();
 });
@@ -1130,7 +1210,9 @@ screens.nearby = () => {
 
   $('#meshToggle').addEventListener('click', async () => {
     $('#meshErr').innerHTML = '';
-    if (mesh.state().running) await mesh.stop();
+    const off = mesh.state().running;
+    await vault.update((v) => { v.settings.meshOff = off; });
+    if (off) await mesh.stop();
     else await startMesh();
     paintNearby();
   });

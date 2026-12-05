@@ -11,6 +11,21 @@ let handles = null;
 const listeners = new Set();
 const seen = new Set();
 export const messages = [];
+// "I hear you" on posts shared over Bluetooth: post id -> the random names that tapped it.
+const hearsBy = new Map();
+const TOPICS = ['home', 'school', 'relationships', 'online', 'health', 'other'];
+
+export const posts = () => messages.filter((m) => m.type === 'post').slice().reverse();
+export const chat = () => messages.filter((m) => m.type === 'sos' || m.type === 'msg');
+export const hearCount = (id) => hearsBy.get(id)?.size || 0;
+export const heardBy = (id, alias) => Boolean(hearsBy.get(id)?.has(alias));
+
+function addHear(ref, alias) {
+  if (!hearsBy.has(ref)) hearsBy.set(ref, new Set());
+  hearsBy.get(ref).add(alias);
+  if (hearsBy.size > 500) hearsBy.delete(hearsBy.keys().next().value);
+  emit('hear', ref);
+}
 
 export const isNative = () => Boolean(Cap?.isNativePlatform?.());
 export const supported = () => isNative() && Boolean(Cap?.isPluginAvailable?.('Mesh'));
@@ -38,14 +53,21 @@ function accept(raw) {
   let m;
   try { m = JSON.parse(raw); } catch { return; }
   if (!m || typeof m.id !== 'string' || seen.has(m.id)) return;
-  if (m.type !== 'sos' && m.type !== 'msg') return;
-  const body = clean(m.body, 500);
+  if (!['sos', 'msg', 'post', 'hear'].includes(m.type)) return;
+  if (m.type === 'hear') {
+    seen.add(m.id);
+    const ref = clean(m.ref, 64);
+    if (ref) addHear(ref, clean(m.alias, 40) || '?');
+    return;
+  }
+  const body = clean(m.body, m.type === 'post' ? 1500 : 500);
   if (!body) return;
   const lat = num(m.lat);
   const lng = num(m.lng);
   const ok = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
   remember({
     id: clean(m.id, 64), type: m.type, alias: clean(m.alias, 40) || '?', body,
+    topic: TOPICS.includes(m.topic) ? m.topic : 'other',
     ts: Math.min(num(m.ts) || Date.now(), Date.now()), lat: ok ? lat : null, lng: ok ? lng : null, mine: false,
   });
   if (m.type === 'sos') navigator.vibrate?.([500, 200, 500, 200, 500]);
@@ -73,14 +95,18 @@ export async function start({ alert = '' } = {}) {
 }
 
 // On exit: clear everything she could see, but keep passing other girls' messages on.
+// Chats and SOS are cleared; community posts stay (they are anonymous, and My Space is locked behind her code).
 export function hide() {
+  const keep = messages.filter((m) => m.type === 'post');
   messages.length = 0;
+  messages.push(...keep);
   emit('state');
 }
 
 export async function stop() {
   messages.length = 0;
   seen.clear();
+  hearsBy.clear();
   if (!running) return;
   running = false;
   peers = 0;
@@ -88,8 +114,19 @@ export async function stop() {
   try { await getPlugin().stop(); } catch { /* already stopped */ }
 }
 
-export async function send({ type, alias, body, lat = null, lng = null }) {
-  const msg = { v: 1, id: crypto.randomUUID(), type, alias: clean(alias, 40), body: clean(body, 500), ts: Date.now(), ttl: HOPS, lat, lng };
+export async function send({ type, alias, body, topic, lat = null, lng = null }) {
+  const msg = { v: 1, id: crypto.randomUUID(), type, alias: clean(alias, 40), body: clean(body, type === 'post' ? 1500 : 500), ts: Date.now(), ttl: HOPS, lat, lng };
+  if (type === 'post') msg.topic = TOPICS.includes(topic) ? topic : 'other';
   remember({ ...msg, mine: true });
+  await getPlugin().send({ data: JSON.stringify(msg) });
+  return msg.id;
+}
+
+// "I hear you" on a post that came over Bluetooth. Once per post.
+export async function hear(ref, alias) {
+  if (heardBy(ref, alias)) return;
+  addHear(ref, alias);
+  const msg = { v: 1, id: crypto.randomUUID(), type: 'hear', ref: clean(ref, 64), alias: clean(alias, 40), ts: Date.now(), ttl: HOPS };
+  seen.add(msg.id);
   await getPlugin().send({ data: JSON.stringify(msg) });
 }

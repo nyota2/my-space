@@ -74,7 +74,7 @@ public class MeshPlugin extends Plugin {
     private static final Strategy STRATEGY = Strategy.P2P_CLUSTER;
     private static final int MAX_BYTES = 8 * 1024;
     private static final long KEEP_MS = 60 * 60 * 1000L; // pass recent messages on for an hour
-    private static final int KEEP_COUNT = 30;
+    private static final int KEEP_COUNT = 80;
 
     private static final String CHANNEL = "nearby_sos";
 
@@ -191,7 +191,7 @@ public class MeshPlugin extends Plugin {
             JSONObject o = new JSONObject(data);
             String id = o.getString("id");
             synchronized (seen) { seen.put(id, true); }
-            keep(data);
+            if (!"hear".equals(o.optString("type"))) keep(data);
             broadcast(data, null);
             JSObject r = new JSObject();
             r.put("peers", peers.size());
@@ -329,7 +329,7 @@ public class MeshPlugin extends Plugin {
             if (ttl > 0) {
                 o.put("ttl", ttl - 1);
                 String next = o.toString();
-                keep(next);
+                if (!"hear".equals(o.optString("type"))) keep(next);
                 broadcast(next, from);
             }
         } catch (Exception ignored) {

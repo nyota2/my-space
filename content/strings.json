@@ -294,7 +294,12 @@
     "nearby.radio": "Bluetooth or Wi-Fi had a problem. Turn Bluetooth off and on again, then tap Turn on.",
     "nearby.stay": "Keep helping after I exit",
     "nearby.stayHint": "Your phone keeps passing other girls' SOS on while My Space is closed, until you turn Nearby off or close the app. Your own screen is still cleared.",
-    "nearby.notify": "Someone near you needs help. Open the calculator and enter your code."
+    "nearby.notify": "Someone near you needs help. Open the calculator and enter your code.",
+    "nearby.viaBt": "Bluetooth",
+    "nearby.feedTitle": "From phones near you",
+    "feed.offlineBt": "No internet right now. You can still post: your story goes to phones near you by Bluetooth.",
+    "compose.viaBt": "No internet, so your post went by Bluetooth to {n} phone(s) near you. They pass it on to more phones.",
+    "compose.btQueued": "No internet and no phones near you yet. Your post is ready and goes out by Bluetooth as soon as a phone with My Space comes near."
   },
   "sn": {
     "back": "Dzokera",
@@ -590,7 +595,12 @@
     "nearby.radio": "Bluetooth kana Wi-Fi zvaita dambudziko. Dzima Bluetooth wobva waibatidza zvakare, wobaya Batidza.",
     "nearby.stay": "Ramba uchibatsira kana ndabuda",
     "nearby.stayHint": "Foni yako inoramba ichipfuudza SOS dzevamwe vasikana kunyange My Space yakavharwa, kusvika wadzima Pedyo kana kuvhara app. Skrini yako inocheneswa zvakadaro.",
-    "nearby.notify": "Pane munhu ari pedyo newe anoda rubatsiro. Vhura calculator wonyora kodhi yako."
+    "nearby.notify": "Pane munhu ari pedyo newe anoda rubatsiro. Vhura calculator wonyora kodhi yako.",
+    "nearby.viaBt": "Bluetooth",
+    "nearby.feedTitle": "Kubva kumafoni ari pedyo newe",
+    "feed.offlineBt": "Hapana internet izvozvi. Unogona kunyora zvakadaro: nyaya yako inoenda kumafoni ari pedyo neBluetooth.",
+    "compose.viaBt": "Hapana internet, saka zvawanyora zvaenda neBluetooth kumafoni {n} ari pedyo newe. Anozvipfuudza kune mamwe mafoni.",
+    "compose.btQueued": "Hapana internet uye hapasati pava nemafoni ari pedyo. Zvawanyora zvakagadzirira uye zvichaenda neBluetooth kana foni ine My Space yasvika pedyo."
   },
   "nd": {
     "back": "Buyela emuva",
@@ -886,6 +896,11 @@
     "nearby.radio": "I-Bluetooth kumbe i-Wi-Fi kube lenkinga. Cima i-Bluetooth uphinde uyivule, ubusuthinta u-Vula.",
     "nearby.stay": "Qhubeka usiza lapho sengiphumile",
     "nearby.stayHint": "Ifoni yakho iqhubeka idlulisela ama-SOS amanye amantombazana lanxa i-My Space ivaliwe, kuze ucime i-Eduze kumbe uvale i-app. Isikrini sakho silokhu sisuleka.",
-    "nearby.notify": "Kukhona umuntu oseduze lawe odinga usizo. Vula i-calculator ubhale ikhodi yakho."
+    "nearby.notify": "Kukhona umuntu oseduze lawe odinga usizo. Vula i-calculator ubhale ikhodi yakho.",
+    "nearby.viaBt": "Bluetooth",
+    "nearby.feedTitle": "Kusukela emafonini aseduze lawe",
+    "feed.offlineBt": "Akula inthanethi khathesi. Ungathumela lanxa kunjalo: indaba yakho iya emafonini aseduze nge-Bluetooth.",
+    "compose.viaBt": "Akula inthanethi, ngakho okuthumeleyo kuhambe nge-Bluetooth emafonini angu-{n} aseduze lawe. Ayakudlulisela kwamanye amafoni.",
+    "compose.btQueued": "Akula inthanethi njalo akukabi lamafoni aseduze. Okuthumeleyo sekulungile, kuzahamba nge-Bluetooth khonokho ifoni ele-My Space isondela."
   }
 }
