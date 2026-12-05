@@ -41,23 +41,23 @@ async function post(pathname, body, timeoutMs = 45000) {
   }
 }
 
-export async function chat({ messages, json = false, temperature = 0.3, maxTokens = 2500 }) {
+export async function chat({ messages, json = false, temperature = 0.3, maxTokens = 2500, timeoutMs = 45000 }) {
   const body = { model: model(), messages, temperature, max_tokens: maxTokens };
   if (json) body.response_format = { type: 'json_object' };
   let data;
   try {
-    data = await post('/chat/completions', body);
+    data = await post('/chat/completions', body, timeoutMs);
   } catch (e) {
     // Some models do not accept response_format; the prompt still asks for JSON.
     if (json && e.upstream === 400) {
       delete body.response_format;
-      data = await post('/chat/completions', body);
+      data = await post('/chat/completions', body, timeoutMs);
     } else throw e;
   }
   let text = data?.choices?.[0]?.message?.content;
   if (typeof text !== 'string' || !text.trim()) {
     // Reasoning models sometimes use the whole budget thinking. Try once more.
-    data = await post('/chat/completions', body);
+    data = await post('/chat/completions', body, timeoutMs);
     text = data?.choices?.[0]?.message?.content;
   }
   if (typeof text !== 'string' || !text.trim()) throw new AppError('ai_empty', 502);
@@ -140,3 +140,6 @@ export const list = (v, n = 6, max = 300) => (Array.isArray(v) ? v : []).map((x)
 export const LANGS = { en: 'English', sn: 'Shona (chiShona)', nd: 'Ndebele (isiNdebele)' };
 export const pickLang = (v) => (LANGS[v] ? v : 'en');
 export const bad = () => new AppError('bad_request', 400);
+
+// Words that mean she may hurt herself or be in danger right now (English, Shona, Ndebele).
+export const URGENT_WORDS = /\b(kill (my ?self|me)|suicid\w*|want(ed)? to die|end (my life|it all)|no reason to live|better off without me|(if|when) i (disappear(ed)?|was gone|died)|nobody would (miss|notice)|can'?t go on|zvekuzviuraya|kuzviuraya|ndoda kufa|ngifuna ukufa|ukuzibulala)\b/i;

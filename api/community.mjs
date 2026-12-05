@@ -1,5 +1,5 @@
 // Anonymous community: feed, posts, replies, "I hear you" and reports.
-import { handler, chatJSON, moderate, str, pickLang, bad, AppError } from './_lib.mjs';
+import { handler, chatJSON, moderate, str, pickLang, bad, AppError, URGENT_WORDS } from './_lib.mjs';
 import { reviewPrompt } from './_prompts.mjs';
 import { store } from './_store.mjs';
 import { identify, newId, now } from './_identity.mjs';
@@ -46,7 +46,6 @@ async function review(kind, text, lang) {
 }
 
 // Rough keyword check. Used as a safety net next to the AI, and on its own when the AI is unavailable.
-const URGENT_WORDS = /\b(kill (my ?self|me)|suicide|want to die|end (my|it all)|zvekuzviuraya|ndoda kufa|ngifuna ukufa)\b/i;
 const CONCERN_WORDS = /\b(rape[ds]?|touch(es|ed|ing)? me|abus(e|ed|ing)|beat(s|en)? me|hits? me|forced|threaten(s|ed)?|pregnant|marry me off|chibharo|kubatwa chibharo)\b/i;
 function localDanger(text) {
   if (URGENT_WORDS.test(text)) return 'urgent';

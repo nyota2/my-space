@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Space USSD demo</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#fdf2f6;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#3b1d2a;padding:20px}
+  h1{font-size:18px;margin:0;color:#d6336c}
+  p.note{max-width:340px;text-align:center;font-size:13px;line-height:1.5;margin:0;color:#6b4a58}
+  .phone{width:260px;background:#2b2b2e;border-radius:34px 34px 44px 44px;padding:26px 18px 22px;box-shadow:0 18px 40px rgba(60,20,40,.25)}
+  .brand{color:#9a9aa0;text-align:center;font-size:11px;letter-spacing:3px;margin-bottom:10px}
+  .screen{background:#c9d8b6;border-radius:6px;height:230px;padding:10px;font:13px/1.35 "Courier New",monospace;color:#1d2618;white-space:pre-wrap;overflow-y:auto;border:3px solid #1b1b1d}
+  .screen .bar{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px;opacity:.7}
+  .entry{margin-top:8px;display:flex;gap:6px}
+  .entry input{flex:1;min-width:0;font:14px "Courier New",monospace;padding:6px 8px;border-radius:4px;border:2px solid #1b1b1d;background:#e4eed6}
+  .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .keys button,.calls button{border:0;border-radius:14px;padding:9px 0;font-size:16px;font-weight:600;background:#47474c;color:#f2f2f4;cursor:pointer}
+  .keys button:active,.calls button:active{transform:scale(.96)}
+  .calls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .calls .ok{background:#2f9e44}.calls .end{background:#c92a2a}
+</style>
+</head>
+<body>
+  <h1>My Space on a basic phone (USSD)</h1>
+  <p class="note">For girls with no smartphone, no data and no airtime. Press the green button to dial, then reply with the keypad. In real use she dials a free short code; this page sends the same requests our USSD service receives.</p>
+  <div class="phone">
+    <div class="brand">DEMO PHONE</div>
+    <div class="screen" id="screen"></div>
+    <div class="entry"><input id="input" inputmode="text" autocomplete="off" aria-label="Your reply"></div>
+    <div class="keys" id="keys"></div>
+    <div class="calls"><button class="ok" id="send" aria-label="Dial or send">Call / Send</button><button class="end" id="end" aria-label="End">End</button></div>
+  </div>
+<script>
+  const CODE = '*384*116#';
+  const screen = document.getElementById('screen');
+  const input = document.getElementById('input');
+  let inputs = null; // null = idle, [] = session started
+  let busy = false;
+
+  function show(text) {
+    screen.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.innerHTML = '<span>USSD</span><span>' + new Date().toTimeString().slice(0, 5) + '</span>';
+    screen.append(bar, document.createTextNode(text));
+  }
+  function idle() { inputs = null; input.value = CODE; show('Dial ' + CODE + '\nthen press Call.'); }
+
+  async function send() {
+    if (busy) return;
+    const v = input.value.trim();
+    if (inputs === null) { inputs = []; }
+    else { if (!v) return; inputs.push(v.replace(/\*/g, ' ')); }
+    input.value = '';
+    busy = true;
+    show('Please wait...');
+    try {
+      const res = await fetch('/api/ussd', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ sessionId: 'demo', serviceCode: CODE, phoneNumber: '', text: inputs.join('*') }) });
+      const text = await res.text();
+      const done = text.startsWith('END');
+      show(text.replace(/^(CON|END) /, '') + (done ? '\n\n[Session ended]' : ''));
+      if (done) { inputs = null; input.value = CODE; }
+    } catch { show('Network error. Press End and try again.'); inputs = null; }
+    busy = false;
+    input.focus();
+  }
+
+  for (const k of ['1','2','3','4','5','6','7','8','9','*','0','#']) {
+    const b = document.createElement('button');
+    b.textContent = k;
+    b.onclick = () => { input.value += k; input.focus(); };
+    document.getElementById('keys').append(b);
+  }
+  document.getElementById('send').onclick = send;
+  document.getElementById('end').onclick = idle;
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+  idle();
+</script>
+</body>
+</html>
