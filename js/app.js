@@ -1233,7 +1233,7 @@ mesh.on((type, data) => {
   if (type === 'hear' || type === 'dm' || type === 'people' || (type === 'message' && data.type === 'post')) saveMesh();
   if (type === 'dm' && $('#dmThread')?.dataset.addr === data) paintDm(data);
   // A new private message while she is not looking: a plain notification that says nothing about My Space.
-  if (type === 'dm' && mesh.unreadCount() > 0 && (document.hidden || appEl.hidden)) mesh.notify(t('dm.notify'));
+  if (type === 'dm' && mesh.unreadCount() > 0 && (document.hidden || appEl.hidden)) mesh.notify(t('dm.notify', { n: mesh.unreadCount() }));
   if ((type === 'dm' || type === 'people' || type === 'state') && $('#dmList')) paintDms();
   if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();

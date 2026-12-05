@@ -420,7 +420,7 @@ public class MeshPlugin extends Plugin {
             JSObject ev = new JSObject();
             ev.put("data", data);
             notifyListeners("message", ev, true);
-            if (inBackground && "sos".equals(o.optString("type"))) alert(alertText.isEmpty() ? "Someone nearby needs help" : alertText, 116);
+            if (inBackground && "sos".equals(o.optString("type"))) alert(alertText.isEmpty() ? "Important update available" : alertText, 116);
             int ttl = o.optInt("ttl", 0);
             if (ttl > 0) {
                 o.put("ttl", ttl - 1);
@@ -471,7 +471,8 @@ public class MeshPlugin extends Plugin {
         notifyListeners("peers", ev);
     }
 
-    // While the app is in the background, an SOS from a nearby phone shows a plain notification.
+    // While the app is in the background, an SOS or a private message shows a notification that looks like
+    // an ordinary Calculator update, so nobody looking at her phone can tell what it is.
     // It says nothing about My Space; tapping it opens the calculator.
     private void alert(String text, int id) {
         try {
@@ -479,7 +480,7 @@ public class MeshPlugin extends Plugin {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 NotificationManager nm = ctx.getSystemService(NotificationManager.class);
                 if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
-                    NotificationChannel ch = new NotificationChannel(CHANNEL, "Alerts", NotificationManager.IMPORTANCE_HIGH);
+                    NotificationChannel ch = new NotificationChannel(CHANNEL, "Updates", NotificationManager.IMPORTANCE_HIGH);
                     ch.enableVibration(true);
                     ch.setVibrationPattern(new long[] { 0, 500, 200, 500, 200, 500 });
                     nm.createNotificationChannel(ch);
@@ -489,8 +490,9 @@ public class MeshPlugin extends Plugin {
             PendingIntent tap = open == null ? null
                 : PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle(text)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Calculator")
+                .setContentText(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setVibrate(new long[] { 0, 500, 200, 500, 200, 500 })
