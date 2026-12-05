@@ -34,7 +34,7 @@ export const chat = () => messages.filter((m) => m.type === 'sos' || m.type === 
 export const hearCount = (id) => hearsBy.get(id)?.size || 0;
 export const heardBy = (id, alias) => Boolean(hearsBy.get(id)?.has(alias));
 export const nearbyPeople = () => [...people.entries()]
-  .filter(([a, p]) => a !== me?.addr && Date.now() - p.ts < 6 * 3600e3)
+  .filter(([a, p]) => a !== me?.addr && Date.now() - p.ts < 14 * 86400e3)
   .map(([addr, p]) => ({ addr, alias: p.alias, ts: p.ts }))
   .sort((a, b) => b.ts - a.ts);
 export const conversations = () => [...dms.entries()]
@@ -283,7 +283,8 @@ export function snapshot() {
   for (const p of ps) if (hearsBy.has(p.id)) hears[p.id] = [...hearsBy.get(p.id)].slice(0, 200);
   const chats = {};
   for (const [addr, c] of [...dms.entries()].slice(-60)) chats[addr] = { alias: c.alias, pk: c.pk, unread: c.unread || 0, msgs: c.msgs.slice(-150) };
-  return { posts: ps, hears, chats };
+  const known = Object.fromEntries([...people.entries()].filter(([, p]) => p.ts > week).slice(-80));
+  return { posts: ps, hears, chats, people: known };
 }
 
 export function restore(saved) {
@@ -291,6 +292,7 @@ export function restore(saved) {
   for (const p of saved.posts || []) if (!seen.has(p.id)) { seen.add(p.id); messages.push(p); }
   messages.sort((a, b) => a.ts - b.ts);
   for (const [id, names] of Object.entries(saved.hears || {})) names.forEach((n) => { if (!hearsBy.has(id)) hearsBy.set(id, new Set()); hearsBy.get(id).add(n); });
+  for (const [addr, p] of Object.entries(saved.people || {})) if (!people.has(addr) && p?.pk) people.set(addr, p);
   for (const [addr, c] of Object.entries(saved.chats || {})) {
     const t = thread(addr, c.alias, c.pk);
     const have = new Set(t.msgs.map((m) => m.id));

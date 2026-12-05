@@ -221,7 +221,7 @@ tabsEl.addEventListener('click', (e) => {
 });
 
 const screens = {};
-function go(name, arg) {
+function go(name, arg, fromBack = false) {
   if (!vault.isOpen()) return quickExit();
   stopTimer();
   stopDictation();
@@ -230,7 +230,17 @@ function go(name, arg) {
   (screens[name] || screens.community)(arg);
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
+  if (!fromBack) history.pushState({ s: name, a: arg ?? null }, '');
 }
+
+// The phone's Back button goes back one screen. On the first screen it stays in My Space
+// (closing the app would lock it); she leaves with Exit.
+window.addEventListener('popstate', (e) => {
+  if (!vault.isOpen() || appEl.hidden) return;
+  const st = e.state;
+  if (st?.s) go(st.s, st.a ?? undefined, true);
+  else { go('community', undefined, true); history.pushState({ s: 'community', a: null }, ''); }
+});
 
 view.addEventListener('click', (e) => {
   const el = e.target.closest('[data-go]');
@@ -1219,9 +1229,9 @@ mesh.on((type, data) => {
   }
   if (type === 'state' || type === 'dm') paintNearbyFeed();
   if ((type === 'hear' || (type === 'message' && data.type === 'post')) && $('#feed')) renderFeed();
-  if (type === 'hear' || type === 'dm' || (type === 'message' && data.type === 'post')) saveMesh();
+  if (type === 'hear' || type === 'dm' || type === 'people' || (type === 'message' && data.type === 'post')) saveMesh();
   if (type === 'dm' && $('#dmThread')?.dataset.addr === data) paintDm(data);
-  if ((type === 'dm' || type === 'people') && $('#dmList')) paintDms();
+  if ((type === 'dm' || type === 'people' || type === 'state') && $('#dmList')) paintDms();
   if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();
 });
@@ -1348,13 +1358,20 @@ function paintDms() {
   const convos = mesh.conversations();
   const known = new Set(convos.map((c) => c.addr));
   const near = mesh.nearbyPeople().filter((p) => !known.has(p.addr));
+  const { running, peers } = mesh.state();
   list.innerHTML = `
+    <div class="bt-bar">${icon('nearby', 16)} <span class="dot ${running ? (peers ? 'on' : 'wait') : ''}"></span>
+      ${running ? (peers ? T('nearby.statusPeers', { n: peers }) : T('nearby.statusSearching')) : T('nearby.statusOff')}</div>
+    <button type="button" class="row" data-go="sisi">
+      ${avatar('Sisi')}
+      <span class="menu-text"><strong>Sisi</strong><span class="muted small">${T('support.sisiSub')}</span></span>
+    </button>
     ${convos.length ? convos.map((c) => `
       <button type="button" class="row" data-go="dm" data-arg="${esc(c.addr)}">
         ${avatar(c.alias)}
         <span class="menu-text"><strong>${esc(c.alias)}</strong><span class="muted small">${c.last.mine ? `${T('feed.you')}: ` : ''}${esc(c.last.body.slice(0, 60))}</span></span>
         ${c.unread ? `<span class="badge-dot">${c.unread}</span>` : `<span class="muted small">${esc(ago(new Date(c.last.ts).toISOString()))}</span>`}
-      </button>`).join('') : `<div class="empty">${T('dm.empty')}</div>`}
+      </button>`).join('') : ''}
     <h2>${T('dm.people')}</h2>
     ${near.length ? near.map((p) => `
       <button type="button" class="row" data-go="dm" data-arg="${esc(p.addr)}">
