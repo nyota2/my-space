@@ -13,11 +13,14 @@
 </head>
 <body>
   <section id="calc" class="calc" aria-label="Calculator">
-    <output class="calc-display" id="calcDisplay" aria-live="polite">0</output>
+    <div class="calc-screen">
+      <output class="calc-display" id="calcDisplay" aria-live="polite">0</output>
+      <output class="calc-preview" id="calcPreview" aria-live="polite"></output>
+    </div>
     <div class="calc-keys">
-      <button type="button" data-k="C" class="k fn">C</button>
-      <button type="button" data-k="±" class="k fn">±</button>
-      <button type="button" data-k="%" class="k fn">%</button>
+      <button type="button" data-k="C" class="k clear">C</button>
+      <button type="button" data-k="%" class="k op">%</button>
+      <button type="button" data-k="⌫" class="k op" aria-label="Delete">⌫</button>
       <button type="button" data-k="÷" class="k op">÷</button>
       <button type="button" data-k="7" class="k">7</button>
       <button type="button" data-k="8" class="k">8</button>
@@ -31,9 +34,10 @@
       <button type="button" data-k="2" class="k">2</button>
       <button type="button" data-k="3" class="k">3</button>
       <button type="button" data-k="+" class="k op">+</button>
-      <button type="button" data-k="0" class="k zero">0</button>
+      <button type="button" data-k="±" class="k op">±</button>
+      <button type="button" data-k="0" class="k">0</button>
       <button type="button" data-k="." class="k">.</button>
-      <button type="button" data-k="=" class="k op">=</button>
+      <button type="button" data-k="=" class="k eq">=</button>
     </div>
   </section>
 

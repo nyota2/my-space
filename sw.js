@@ -1,6 +1,6 @@
 // Keeps the app working offline: pages and content come from the network when possible,
 // and from the cache when there is no connection. AI calls are never cached.
-const CACHE = 'calc-v3';
+const CACHE = 'calc-v4';
 const SHELL = [
   './', 'index.html', 'css/style.css', 'js/app.js', 'js/calculator.js', 'js/vault.js', 'js/api.js', 'js/icons.js', 'js/mesh.js',
   'content/strings.json', 'content/danger-questions.json', 'content/helplines.json', 'content/rights.json',
