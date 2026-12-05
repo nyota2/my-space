@@ -1,11 +1,22 @@
 package zw.co.ottotech.myspace;
 
 import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.content.Context;
+import android.content.Intent;
+import android.location.LocationManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.location.LocationManagerCompat;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -55,6 +66,7 @@ import java.util.concurrent.ConcurrentHashMap;
         @Permission(alias = "location", strings = { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }),
         @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT }),
         @Permission(alias = "wifi", strings = { Manifest.permission.NEARBY_WIFI_DEVICES }),
+        @Permission(alias = "notify", strings = { Manifest.permission.POST_NOTIFICATIONS }),
     }
 )
 public class MeshPlugin extends Plugin {
@@ -64,9 +76,13 @@ public class MeshPlugin extends Plugin {
     private static final long KEEP_MS = 60 * 60 * 1000L; // pass recent messages on for an hour
     private static final int KEEP_COUNT = 30;
 
+    private static final String CHANNEL = "nearby_sos";
+
     private ConnectionsClient client;
     private String myName = "";
+    private String alertText = "";
     private boolean running = false;
+    private volatile boolean inBackground = false;
     private final Set<String> peers = ConcurrentHashMap.newKeySet();
     private final Set<String> pending = ConcurrentHashMap.newKeySet();
     private final Map<String, Boolean> seen = new LinkedHashMap<String, Boolean>(64, 0.75f, false) {
@@ -88,11 +104,23 @@ public class MeshPlugin extends Plugin {
     }
 
     // ---------- permissions ----------
+    // Android 12 and older find nearby phones through location; Android 13 and newer do not need it.
+    private boolean needsLocation() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU;
+    }
+
     private String[] neededAliases() {
         List<String> a = new ArrayList<>();
-        a.add("location");
+        if (needsLocation()) a.add("location");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) a.add("bluetooth");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) a.add("wifi");
+        return a.toArray(new String[0]);
+    }
+
+    // Notifications are asked for at the same time, but Nearby still works without them.
+    private String[] askedAliases() {
+        List<String> a = new ArrayList<>(java.util.Arrays.asList(neededAliases()));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) a.add("notify");
         return a.toArray(new String[0]);
     }
 
@@ -103,13 +131,38 @@ public class MeshPlugin extends Plugin {
         return true;
     }
 
+    private boolean bluetoothOn() {
+        try {
+            BluetoothManager m = (BluetoothManager) getContext().getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter a = m == null ? null : m.getAdapter();
+            return a != null && a.isEnabled();
+        } catch (Exception e) {
+            return true; // cannot tell: let Nearby try
+        }
+    }
+
+    private boolean locationOn() {
+        if (!needsLocation()) return true;
+        LocationManager lm = (LocationManager) getContext().getSystemService(Context.LOCATION_SERVICE);
+        return lm == null || LocationManagerCompat.isLocationEnabled(lm);
+    }
+
+    // Shows Android's own "Turn on Bluetooth?" question.
+    private void askBluetooth() {
+        try {
+            getActivity().startActivity(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+        } catch (Exception ignored) { }
+    }
+
     // ---------- methods called from the app ----------
     @PluginMethod
     public void start(PluginCall call) {
         String name = call.getString("name", "");
         myName = name == null || name.isEmpty() ? Long.toHexString(System.nanoTime()) : name;
+        String alert = call.getString("alert", "");
+        alertText = alert == null ? "" : alert;
         if (!allGranted()) {
-            requestPermissionForAliases(neededAliases(), call, "permissionsDone");
+            requestPermissionForAliases(askedAliases(), call, "permissionsDone");
             return;
         }
         begin(call);
@@ -159,14 +212,28 @@ public class MeshPlugin extends Plugin {
     // ---------- Nearby Connections ----------
     private void begin(PluginCall call) {
         if (running) { call.resolve(); return; }
+        if (!locationOn()) { call.reject("location_off"); return; }
+        // Android 13 and newer will not let Nearby switch Bluetooth on by itself.
+        if (!bluetoothOn() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            askBluetooth();
+            call.reject("bluetooth_off");
+            return;
+        }
         running = true;
         AdvertisingOptions adv = new AdvertisingOptions.Builder().setStrategy(STRATEGY).build();
         DiscoveryOptions disc = new DiscoveryOptions.Builder().setStrategy(STRATEGY).build();
         client.startAdvertising(myName, SERVICE_ID, lifecycle, adv)
             .addOnSuccessListener(v -> client.startDiscovery(SERVICE_ID, discovery, disc)
                 .addOnSuccessListener(x -> call.resolve())
-                .addOnFailureListener(e -> { halt(); call.reject(reason(e)); }))
-            .addOnFailureListener(e -> { halt(); call.reject(reason(e)); });
+                .addOnFailureListener(e -> { halt(); call.reject(explain(e)); }))
+            .addOnFailureListener(e -> { halt(); call.reject(explain(e)); });
+    }
+
+    // Turn a failure into something the app can explain in plain words.
+    private String explain(Exception e) {
+        if (!bluetoothOn()) { askBluetooth(); return "bluetooth_off"; }
+        if (!locationOn()) return "location_off";
+        return reason(e);
     }
 
     private void halt() {
@@ -257,6 +324,7 @@ public class MeshPlugin extends Plugin {
             JSObject ev = new JSObject();
             ev.put("data", data);
             notifyListeners("message", ev, true);
+            if (inBackground && "sos".equals(o.optString("type"))) alert();
             int ttl = o.optInt("ttl", 0);
             if (ttl > 0) {
                 o.put("ttl", ttl - 1);
@@ -302,6 +370,48 @@ public class MeshPlugin extends Plugin {
         JSObject ev = new JSObject();
         ev.put("count", peers.size());
         notifyListeners("peers", ev);
+    }
+
+    // While the app is in the background, an SOS from a nearby phone shows a plain notification.
+    // It says nothing about My Space; tapping it opens the calculator.
+    private void alert() {
+        try {
+            Context ctx = getContext();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+                if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
+                    NotificationChannel ch = new NotificationChannel(CHANNEL, "Alerts", NotificationManager.IMPORTANCE_HIGH);
+                    ch.enableVibration(true);
+                    ch.setVibrationPattern(new long[] { 0, 500, 200, 500, 200, 500 });
+                    nm.createNotificationChannel(ch);
+                }
+            }
+            Intent open = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
+            PendingIntent tap = open == null ? null
+                : PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle(alertText.isEmpty() ? "Someone nearby needs help" : alertText)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setVibrate(new long[] { 0, 500, 200, 500, 200, 500 })
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setAutoCancel(true);
+            if (tap != null) b.setContentIntent(tap);
+            NotificationManagerCompat.from(ctx).notify(116, b.build());
+        } catch (SecurityException ignored) {
+            // Notifications not allowed: the alert shows when she next opens My Space.
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void handleOnPause() {
+        inBackground = true;
+    }
+
+    @Override
+    protected void handleOnResume() {
+        inBackground = false;
     }
 
     @Override

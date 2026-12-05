@@ -51,7 +51,8 @@ function accept(raw) {
   if (m.type === 'sos') navigator.vibrate?.([500, 200, 500, 200, 500]);
 }
 
-export async function start() {
+// alert: the words for the phone notification if an SOS arrives while the app is in the background.
+export async function start({ alert = '' } = {}) {
   if (!supported() || running) return state();
   const p = getPlugin();
   if (!handles) {
@@ -63,11 +64,18 @@ export async function start() {
   }
   // A random name for this session only. It is never her alias or anything about her.
   const name = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
-  await p.start({ name });
+  await p.start({ name, alert });
   running = true;
-  peers = 0;
+  // Nearby may still be running from before she exited: pick up how many phones are connected.
+  try { peers = Number((await p.status())?.peers) || 0; } catch { peers = 0; }
   emit('state');
   return state();
+}
+
+// On exit: clear everything she could see, but keep passing other girls' messages on.
+export function hide() {
+  messages.length = 0;
+  emit('state');
 }
 
 export async function stop() {
