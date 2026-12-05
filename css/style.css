@@ -335,3 +335,4 @@ body.welcome-mode.in-app { background: linear-gradient(180deg, #fdeef3 0%, #f7f0
 .dm-head { display: flex; align-items: center; gap: 10px; }
 .dm-head h1 { margin: 0; }
 .bt-bar .badge-dot { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }
+.share-card { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }

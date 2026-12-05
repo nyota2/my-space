@@ -8,7 +8,17 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.location.LocationManager;
+import android.net.Uri;
+import android.provider.Settings;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -74,8 +84,9 @@ public class MeshPlugin extends Plugin {
     private static final String SERVICE_ID = "zw.co.ottotech.myspace.mesh";
     private static final Strategy STRATEGY = Strategy.P2P_CLUSTER;
     private static final int MAX_BYTES = 8 * 1024;
-    private static final long KEEP_MS = 60 * 60 * 1000L; // pass recent messages on for an hour
-    private static final int KEEP_COUNT = 80;
+    private static final long KEEP_MS = 60 * 60 * 1000L; // pass posts and SOS on to newcomers for an hour
+    private static final long KEEP_PRIVATE_MS = 3 * 24 * 60 * 60 * 1000L; // private messages: three days, until they reach her
+    private static final int KEEP_COUNT = 150;
 
     private static final String CHANNEL = "nearby_sos";
 
@@ -105,7 +116,8 @@ public class MeshPlugin extends Plugin {
     private static class Stored {
         final String json;
         final long at;
-        Stored(String json, long at) { this.json = json; this.at = at; }
+        final long keepMs;
+        Stored(String json, long at, long keepMs) { this.json = json; this.at = at; this.keepMs = keepMs; }
     }
 
     @Override
@@ -182,8 +194,61 @@ public class MeshPlugin extends Plugin {
 
     @PermissionCallback
     private void permissionsDone(PluginCall call) {
-        if (allGranted()) begin(call);
-        else call.reject("permission_denied");
+        if (allGranted()) { begin(call); return; }
+        Context ctx = getContext();
+        boolean fine = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        boolean coarse = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        if (needsLocation() && coarse && !fine) { call.reject("permission_approximate"); return; }
+        for (String alias : neededAliases()) {
+            if (getPermissionState(alias) == PermissionState.DENIED) { call.reject("permission_blocked"); return; }
+        }
+        call.reject("permission_denied");
+    }
+
+    // The app asks for a plain notification, e.g. a private message for her arrived while My Space is closed.
+    @PluginMethod
+    public void notifyUser(PluginCall call) {
+        String text = call.getString("text", "");
+        if (inBackground && text != null && !text.isEmpty()) alert(text, 117);
+        call.resolve();
+    }
+
+    // Opens this app's page in the phone's Settings (Permissions is one tap from there).
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+            getActivity().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("cannot_open");
+        }
+    }
+
+    // Sends the app itself to another phone (Bluetooth, Quick Share, SHAREit...), no internet needed.
+    @PluginMethod
+    public void shareApp(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            File dir = new File(ctx.getCacheDir(), "share");
+            if (!dir.exists() && !dir.mkdirs()) throw new Exception("no_dir");
+            File out = new File(dir, "Calculator.apk");
+            try (InputStream in = new FileInputStream(new File(ctx.getApplicationInfo().sourceDir)); OutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("application/vnd.android.package-archive");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            getActivity().startActivity(Intent.createChooser(send, "Calculator"));
+            call.resolve();
+        } catch (Exception e) {
+            Log.w(TAG, "share failed: " + e);
+            call.reject("share_failed");
+        }
     }
 
     @PluginMethod
@@ -355,7 +420,7 @@ public class MeshPlugin extends Plugin {
             JSObject ev = new JSObject();
             ev.put("data", data);
             notifyListeners("message", ev, true);
-            if (inBackground && "sos".equals(o.optString("type"))) alert();
+            if (inBackground && "sos".equals(o.optString("type"))) alert(alertText.isEmpty() ? "Someone nearby needs help" : alertText, 116);
             int ttl = o.optInt("ttl", 0);
             if (ttl > 0) {
                 o.put("ttl", ttl - 1);
@@ -377,20 +442,23 @@ public class MeshPlugin extends Plugin {
 
     private void keep(String data) {
         synchronized (recent) {
-            recent.add(new Stored(data, System.currentTimeMillis()));
+            String type = "";
+            try { type = new JSONObject(data).optString("type"); } catch (Exception ignored) { }
+            long keepMs = "dm".equals(type) || "ack".equals(type) ? KEEP_PRIVATE_MS : KEEP_MS;
+            recent.add(new Stored(data, System.currentTimeMillis(), keepMs));
             while (recent.size() > KEEP_COUNT) recent.removeFirst();
         }
     }
 
     // A phone that just connected gets the recent messages it may have missed.
     private void handOver(String id) {
-        long cutoff = System.currentTimeMillis() - KEEP_MS;
+        long now = System.currentTimeMillis();
         List<String> out = new ArrayList<>();
         synchronized (recent) {
             Iterator<Stored> it = recent.iterator();
             while (it.hasNext()) {
                 Stored s = it.next();
-                if (s.at < cutoff) it.remove();
+                if (now - s.at > s.keepMs) it.remove();
                 else out.add(s.json);
             }
         }
@@ -405,7 +473,7 @@ public class MeshPlugin extends Plugin {
 
     // While the app is in the background, an SOS from a nearby phone shows a plain notification.
     // It says nothing about My Space; tapping it opens the calculator.
-    private void alert() {
+    private void alert(String text, int id) {
         try {
             Context ctx = getContext();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -422,14 +490,14 @@ public class MeshPlugin extends Plugin {
                 : PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle(alertText.isEmpty() ? "Someone nearby needs help" : alertText)
+                .setContentTitle(text)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setVibrate(new long[] { 0, 500, 200, 500, 200, 500 })
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true);
             if (tap != null) b.setContentIntent(tap);
-            NotificationManagerCompat.from(ctx).notify(116, b.build());
+            NotificationManagerCompat.from(ctx).notify(id, b.build());
         } catch (SecurityException ignored) {
             // Notifications not allowed: the alert shows when she next opens My Space.
         } catch (Exception ignored) { }

@@ -386,7 +386,8 @@ function paintNearbyFeed() {
   const unread = mesh.unreadCount();
   box.innerHTML = `
     <div class="bt-bar">${icon('nearby', 16)} ${status}
-      <button type="button" class="btn small-btn" data-go="dms">${T('dm.title')}${unread ? ` <span class="badge-dot">${unread}</span>` : ''}</button></div>`;
+      <button type="button" class="btn small-btn" data-go="dms">${T('dm.title')}${unread ? ` <span class="badge-dot">${unread}</span>` : ''}</button></div>
+    ${!running && lastMeshError ? meshErrorHtml(lastMeshError) : ''}`;
   $('#btOn')?.addEventListener('click', async () => {
     await vault.update((v) => { v.settings.meshOff = false; });
     await startMesh();
@@ -1231,13 +1232,33 @@ mesh.on((type, data) => {
   if ((type === 'hear' || (type === 'message' && data.type === 'post')) && $('#feed')) renderFeed();
   if (type === 'hear' || type === 'dm' || type === 'people' || (type === 'message' && data.type === 'post')) saveMesh();
   if (type === 'dm' && $('#dmThread')?.dataset.addr === data) paintDm(data);
+  // A new private message while she is not looking: a plain notification that says nothing about My Space.
+  if (type === 'dm' && mesh.unreadCount() > 0 && (document.hidden || appEl.hidden)) mesh.notify(t('dm.notify'));
   if ((type === 'dm' || type === 'people' || type === 'state') && $('#dmList')) paintDms();
   if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();
 });
 
+let lastMeshError = null;
+// Same as meshError, plus a one-tap button when the fix is in the phone's Settings.
+function meshErrorHtml(err) {
+  const msg = String(err?.message || err || '');
+  const settings = /permission_(approximate|blocked)/.test(msg);
+  return notice(meshError(err), 'warn') + (settings ? `<button type="button" class="btn primary" data-open-settings>${T('nearby.openSettings')}</button>` : '');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-open-settings]')) { keepOpen = true; mesh.openSettings(); setTimeout(() => { keepOpen = false; }, 1500); }
+  const share = e.target.closest('[data-share-app]');
+  if (share) {
+    keepOpen = true;
+    mesh.shareApp().catch(() => {}).finally(() => setTimeout(() => { keepOpen = false; }, 1500));
+  }
+});
+
 function meshError(err) {
   const msg = String(err?.message || err || '');
+  if (/permission_approximate/.test(msg)) return t('nearby.precise');
+  if (/permission_blocked/.test(msg)) return t('nearby.blocked');
   if (/permission|nearby_error_803[0-9]/i.test(msg)) return t('nearby.denied');
   if (/bluetooth_off/.test(msg)) return t('nearby.btOff');
   if (/location_off/.test(msg)) return t('nearby.locOff');
@@ -1250,9 +1271,13 @@ async function startMesh() {
   keepOpen = true; // the permission pop-up must not lock the app
   try {
     await mesh.start({ alert: t('nearby.notify'), alias: meshAlias() });
+    lastMeshError = null;
     return true;
   } catch (err) {
-    if ($('#meshErr')) $('#meshErr').innerHTML = notice(meshError(err), 'warn');
+    lastMeshError = err;
+    if ($('#meshErr')) $('#meshErr').innerHTML = meshErrorHtml(err);
+    paintNearbyFeed();
+    if ($('#dmList')) paintDms();
     return false;
   } finally {
     setTimeout(() => { keepOpen = false; }, 1000);
@@ -1297,7 +1322,8 @@ screens.nearby = () => {
     <form id="meshForm" class="chat-form">
       <textarea id="meshText" rows="1" maxlength="500" placeholder="${T('nearby.placeholder')}"></textarea>
       <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
-    </form>`;
+    </form>
+    ${shareCard()}`;
   paintNearby();
 
   $('#meshStay').addEventListener('change', async (e) => {
@@ -1346,7 +1372,7 @@ screens.nearby = () => {
     if (!(await startMesh())) return;
     input.value = '';
     try { await mesh.send({ type: 'msg', alias: meshAlias(), body: text }); } catch (err) {
-      $('#meshErr').innerHTML = notice(meshError(err), 'warn');
+      $('#meshErr').innerHTML = meshErrorHtml(err);
     }
   });
 };
@@ -1362,6 +1388,7 @@ function paintDms() {
   list.innerHTML = `
     <div class="bt-bar">${icon('nearby', 16)} <span class="dot ${running ? (peers ? 'on' : 'wait') : ''}"></span>
       ${running ? (peers ? T('nearby.statusPeers', { n: peers }) : T('nearby.statusSearching')) : T('nearby.statusOff')}</div>
+    ${!running && lastMeshError ? meshErrorHtml(lastMeshError) : ''}
     <button type="button" class="row" data-go="sisi">
       ${avatar('Sisi')}
       <span class="menu-text"><strong>Sisi</strong><span class="muted small">${T('support.sisiSub')}</span></span>
@@ -1378,8 +1405,16 @@ function paintDms() {
         ${avatar(p.alias)}
         <span class="menu-text"><strong>${esc(p.alias)}</strong><span class="muted small">${esc(ago(new Date(p.ts).toISOString()))}</span></span>
         <span class="btn small-btn">${T('dm.message')}</span>
-      </button>`).join('') : `<p class="muted small">${T('dm.none')}</p>`}`;
+      </button>`).join('') : `<p class="muted small">${T('dm.none')}</p>`}
+    ${shareCard()}`;
 }
+
+const shareCard = () => `
+  <div class="card share-card">
+    <strong>${T('share.title')}</strong>
+    <p class="muted small">${T('share.hint')}</p>
+    <button type="button" class="btn wide" data-share-app>${icon('send', 18)} ${T('share.button')}</button>
+  </div>`;
 
 screens.dms = () => {
   if (!mesh.supported()) {
@@ -1438,7 +1473,7 @@ screens.dm = (addr) => {
       $('#dmText').value = '';
       paintDm(addr);
     } catch (err) {
-      $('#dmErr').innerHTML = notice(meshError(err), 'warn');
+      $('#dmErr').innerHTML = meshErrorHtml(err);
     }
   });
 };

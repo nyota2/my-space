@@ -193,7 +193,7 @@ export async function start({ alert = '', alias = '' } = {}) {
       p.addListener('message', (e) => { accept(e?.data); }),
       p.addListener('peers', (e) => {
         const n = Number(e?.count) || 0;
-        if (n > peers) out({ type: 'hi' }, 3).catch(() => {}); // a new phone came near: say hello
+        if (n > peers) { out({ type: 'hi' }, 3).catch(() => {}); resendPending(); } // a new phone came near
         peers = n;
         emit('state');
       }),
@@ -207,6 +207,7 @@ export async function start({ alert = '', alias = '' } = {}) {
   // Nearby may still be running from before she exited: pick up how many phones are connected.
   try { peers = Number((await p.status())?.peers) || 0; } catch { peers = 0; }
   out({ type: 'hi' }, 3).catch(() => {});
+  resendPending();
   emit('state');
   return state();
 }
@@ -268,12 +269,29 @@ export async function sendDm(addr, body, alias) {
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFor(addr, pk), new TextEncoder().encode(text));
   const t = thread(addr, c.alias, pk);
   const id = crypto.randomUUID();
-  t.msgs.push({ id, mine: true, body: text, ts: Date.now(), delivered: false });
+  const msg = { v: 2, id, ts: Date.now(), ttl: HOPS, alias: myAlias, type: 'dm', to: addr, from: me.addr, pk: me.pk, iv: b64(iv), ct: b64(ct) };
+  const wire = JSON.stringify(msg);
+  t.msgs.push({ id, mine: true, body: text, ts: Date.now(), delivered: false, wire });
   emit('dm', addr);
   seen.add(id);
-  const msg = { v: 2, id, ts: Date.now(), ttl: HOPS, alias: myAlias, type: 'dm', to: addr, from: me.addr, pk: me.pk, iv: b64(iv), ct: b64(ct) };
-  await getPlugin().send({ data: JSON.stringify(msg) });
+  await getPlugin().send({ data: wire });
 }
+
+// Private messages not delivered yet are sent again whenever a new phone comes near (for 3 days),
+// so they keep travelling until they reach her.
+function resendPending() {
+  const since = Date.now() - 3 * 86400e3;
+  for (const c of dms.values()) {
+    for (const x of c.msgs) {
+      if (x.mine && !x.delivered && x.wire && x.ts > since) getPlugin().send({ data: x.wire }).catch(() => {});
+    }
+  }
+}
+
+export const openSettings = () => getPlugin().openSettings().catch(() => {});
+export const shareApp = () => getPlugin().shareApp();
+// Shows a notification only if the app is in the background.
+export const notify = (text) => getPlugin().notifyUser({ text }).catch(() => {});
 
 // What the app saves in her vault, and loads again when she opens My Space.
 export function snapshot() {

@@ -311,7 +311,14 @@
     "dm.delivered": "Delivered",
     "dm.onItsWay": "On its way",
     "dm.start": "Say hello to {name}.",
-    "feed.cached": "No internet. These posts are saved on this phone from the last time you were online."
+    "feed.cached": "No internet. These posts are saved on this phone from the last time you were online.",
+    "nearby.precise": "Bluetooth needs Precise location to find phones near you. Tap the button, then Permissions, Location, and turn on \"Use precise location\".",
+    "nearby.blocked": "Your phone has stopped asking for this permission. Tap the button, then Permissions, and allow Nearby devices and Location (Precise).",
+    "nearby.openSettings": "Open settings",
+    "share.title": "Share My Space",
+    "share.hint": "Send the app to a friend's phone by Bluetooth, Quick Share or SHAREit. No internet needed. Every phone with My Space makes the network reach further.",
+    "share.button": "Send the app to a friend",
+    "dm.notify": "You have a new message. Open the calculator and enter your code."
   },
   "sn": {
     "back": "Dzokera",
@@ -624,7 +631,14 @@
     "dm.delivered": "Yasvika",
     "dm.onItsWay": "Iri munzira",
     "dm.start": "Kwazisa {name}.",
-    "feed.cached": "Hapana internet. Zvinyorwa izvi zvakachengetwa pafoni ino kubva paye pawakapedzisira kuva painternet."
+    "feed.cached": "Hapana internet. Zvinyorwa izvi zvakachengetwa pafoni ino kubva paye pawakapedzisira kuva painternet.",
+    "nearby.precise": "Bluetooth inoda Location yakajeka (Precise) kuti iwane mafoni ari pedyo. Baya bhatani, wobva waenda kuPermissions, Location, wobatidza \"Use precise location\".",
+    "nearby.blocked": "Foni yako yamira kubvunza mvumo iyi. Baya bhatani, wobva waenda kuPermissions, wobvumira Nearby devices neLocation (Precise).",
+    "nearby.openSettings": "Vhura marongero",
+    "share.title": "Govera My Space",
+    "share.hint": "Tumira app kufoni yeshamwari neBluetooth, Quick Share kana SHAREit. Hapana internet inodiwa. Foni imwe neimwe ine My Space inoita kuti network isvike kure.",
+    "share.button": "Tumira app kushamwari",
+    "dm.notify": "Une meseji itsva. Vhura calculator wonyora kodhi yako."
   },
   "nd": {
     "back": "Buyela emuva",
@@ -937,6 +951,13 @@
     "dm.delivered": "Ufikile",
     "dm.onItsWay": "Usendleleni",
     "dm.start": "Bingelela u-{name}.",
-    "feed.cached": "Akula inthanethi. Lokhu okuthunyelweyo kugcinwe kule foni kusukela ngesikhathi sokucina ulenthanethi."
+    "feed.cached": "Akula inthanethi. Lokhu okuthunyelweyo kugcinwe kule foni kusukela ngesikhathi sokucina ulenthanethi.",
+    "nearby.precise": "I-Bluetooth idinga i-Location eqondileyo (Precise) ukuze ithole amafoni aseduze. Thinta inkinobho, uye ku-Permissions, Location, uvule \"Use precise location\".",
+    "nearby.blocked": "Ifoni yakho isiyekile ukubuza le mvumo. Thinta inkinobho, uye ku-Permissions, uvumele i-Nearby devices le-Location (Precise).",
+    "nearby.openSettings": "Vula izilungiselelo",
+    "share.title": "Yabelana nge-My Space",
+    "share.hint": "Thumela i-app efonini yomngane nge-Bluetooth, Quick Share kumbe SHAREit. Akudingeki inthanethi. Ifoni ngayinye ele-My Space yenza inethiwekhi ifike khatshana.",
+    "share.button": "Thumela i-app kumngane",
+    "dm.notify": "Ulomlayezo omutsha. Vula i-calculator ubhale ikhodi yakho."
   }
 }
