@@ -3,6 +3,7 @@ import { Calculator } from './calculator.js';
 import { api, friendlyError } from './api.js';
 import { icon } from './icons.js';
 import * as mesh from './mesh.js';
+import { URGENT_RE, offlineReply } from './sisi-offline.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -83,6 +84,7 @@ async function openApp() {
   else go('community');
   if (missedSos) { showMeshAlert(missedSos); missedSos = null; }
   if (mesh.supported() && d.settings?.meshOff !== true && d.settings?.welcomed) startMesh().then(paintNearbyFeed);
+  syncSisi();
 }
 
 // ---------- first-time welcome ----------
@@ -311,7 +313,6 @@ screens.community = async () => {
 
 let flash = '';
 const PHONE_RE = /\+?\d[\d\s-]{7,}\d/;
-const URGENT_RE = /\b(kill (my ?self|me)|suicid\w*|want(ed)? to die|end (my life|it all)|no reason to live|better off without me|(if|when) i (disappear(ed)?|was gone|died)|nobody would (miss|notice)|can'?t go on|zvekuzviuraya|kuzviuraya|ndoda kufa|ngifuna ukufa|ukuzibulala)\b/i;
 
 // One feed: posts from the internet (or saved on the phone from last time) together with posts
 // that came over Bluetooth. Same post from both is shown once.
@@ -429,7 +430,7 @@ async function syncMesh(posts) {
     syncing = false;
   }
 }
-window.addEventListener('online', () => { if (vault.isOpen()) { syncMesh(); if ($('#feed')) loadFeed(); } });
+window.addEventListener('online', () => { if (vault.isOpen()) { syncMesh(); syncSisi(); if ($('#feed')) loadFeed(); } });
 
 async function loadFeed(before) {
   if (feedLoading) return;
@@ -683,20 +684,47 @@ screens.sisi = () => {
     busy = true;
     renderMsgs(true);
     try {
-      const history = vault.get().chat.slice(-12).map(({ role, content: c }) => ({ role, content: c }));
-      const res = await api('chat', { messages: history, lang });
+      const res = await api('chat', { messages: sisiHistory(), lang });
       if (!stillOpen()) return;
       await vault.update((v) => v.chat.push({ role: 'assistant', content: res.reply, danger: res.danger, suggest: res.suggest }));
     } catch (err) {
       if (!stillOpen()) return;
-      $('#talkErr').innerHTML = notice(friendlyError(err, t), 'warn');
+      if (err?.code === 'offline' || err?.code === 'timeout') {
+        // No internet: Sisi answers from the phone, and the full Sisi answers later.
+        await new Promise((r) => setTimeout(r, 900));
+        const r = offlineReply(text, lang);
+        await vault.update((v) => { v.chat.push({ role: 'assistant', content: r.reply, danger: r.danger, suggest: r.suggest, offline: true }); v.sisiPending = true; });
+      } else {
+        $('#talkErr').innerHTML = notice(friendlyError(err, t), 'warn');
+      }
     } finally {
       busy = false;
     }
     if (stillOpen() && $('#msgs')) renderMsgs();
   });
-  $('#clearChat').addEventListener('click', async () => { await vault.update((v) => { v.chat = []; }); renderMsgs(); });
+  $('#clearChat').addEventListener('click', async () => { await vault.update((v) => { v.chat = []; v.sisiPending = false; }); renderMsgs(); });
+  syncSisi();
 };
+
+// What the full Sisi sees: the conversation without the answers given offline.
+const sisiHistory = () => vault.get().chat.filter((m) => !m.offline).slice(-12).map(({ role, content: c }) => ({ role, content: c }));
+
+// Back online: the full Sisi answers what she asked while offline.
+let sisiSyncing = false;
+async function syncSisi() {
+  if (sisiSyncing || !vault.isOpen() || !vault.get().sisiPending || !navigator.onLine) return;
+  sisiSyncing = true;
+  try {
+    const history = sisiHistory();
+    if (history.at(-1)?.role !== 'user') { await vault.update((v) => { v.sisiPending = false; }); return; }
+    const res = await api('chat', { messages: history, lang });
+    if (!vault.isOpen()) return;
+    await vault.update((v) => { v.chat.push({ role: 'assistant', content: res.reply, danger: res.danger, suggest: res.suggest, late: true }); v.chat = v.chat.slice(-40); v.sisiPending = false; });
+    if (stillOpen() && $('#msgs') && !busy) renderMsgs();
+  } catch { /* try again next time she is online */ } finally {
+    sisiSyncing = false;
+  }
+}
 
 function renderMsgs(thinking = false) {
   const box = $('#msgs');
@@ -706,7 +734,7 @@ function renderMsgs(thinking = false) {
     if (m.role === 'user') return `<div class="msg user">${esc(m.content)}</div>`;
     const sug = (m.suggest || []).filter((s) => SUGGEST_TO[s])
       .map((s) => `<button type="button" class="chip" data-go="${SUGGEST_TO[s]}">${T(`suggest.${s}`)}</button>`).join('');
-    return `<div class="msg assistant">${esc(m.content)}${m.danger === 'urgent' ? urgentBox() : ''}${sug ? `<div class="chips">${sug}</div>` : ''}</div>`;
+    return `<div class="msg assistant">${m.late ? `<span class="msg-tag">${T('talk.late')}</span>` : ''}${esc(m.content)}${m.danger === 'urgent' ? urgentBox() : ''}${sug ? `<div class="chips">${sug}</div>` : ''}${m.offline ? `<span class="msg-note">${T('talk.offline')}</span>` : ''}</div>`;
   }).join('') + (thinking ? `<div class="msg assistant typing">${T('talk.thinking')}</div>` : '');
   box.lastElementChild?.scrollIntoView({ block: 'end', behavior: 'smooth' });
 }

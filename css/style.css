@@ -175,6 +175,8 @@ p { line-height: 1.5; margin: 6px 0; }
 .msg.typing { color: var(--muted); font-style: italic; }
 .msg-from { display: block; font-size: 12px; font-weight: 700; color: var(--pink-dark); margin-bottom: 2px; }
 .msg-time { display: block; font-size: 11px; opacity: .7; margin-top: 4px; }
+.msg-tag { display: block; font-size: 12px; font-weight: 700; color: var(--pink-dark); margin-bottom: 4px; }
+.msg-note { display: block; font-size: 12px; color: var(--muted); margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); white-space: normal; }
 
 /* ---------- support: Sisi ---------- */
 .sisi-card { margin: 12px 0 4px; border-color: var(--pink-line); background: var(--pink-soft); }
