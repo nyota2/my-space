@@ -71,6 +71,14 @@ async function openApp() {
   document.body.classList.add('in-app');
   document.querySelector('meta[name="theme-color"]').content = '#ffffff';
   renderTabs();
+  if (mesh.supported()) {
+    try {
+      if (!vault.get().meshKeys) { const k = await mesh.newKeys(); await vault.update((v) => { v.meshKeys = k; }); }
+      await mesh.setKeys(vault.get().meshKeys);
+    } catch { /* private chat unavailable on this phone */ }
+    mesh.restore(vault.get().mesh);
+    saveMesh(); // keep anything that arrived while My Space was closed
+  }
   if (!d.settings?.welcomed) welcome(0);
   else go('community');
   if (missedSos) { showMeshAlert(missedSos); missedSos = null; }
@@ -159,6 +167,7 @@ function quickExit() {
   if (mesh.state().running && vault.get()?.settings?.meshStay !== false) mesh.hide();
   else mesh.stop();
   $('#meshAlert')?.remove();
+  if (vault.isOpen() && mesh.supported()) vault.update((v) => { v.mesh = mesh.snapshot(); });
   vault.lock();
   busy = false;
   view.innerHTML = '';
@@ -277,11 +286,14 @@ screens.community = async () => {
       <button type="button" class="topic ${feedTopic === '' ? 'on' : ''}" data-topic="">${T('topic.all')}</button>
       ${TOPICS.map((k) => `<button type="button" class="topic ${feedTopic === k ? 'on' : ''}" data-topic="${k}">${T(`topic.${k}`)}</button>`).join('')}
     </div>
-    <div id="flash">${flash}</div>
     <div id="nearbyFeed"></div>
+    <div id="flash">${flash}</div>
     <div id="feed">${spinner(t('feed.loading'))}</div>`;
   flash = '';
+  serverPosts = (vault.get()?.feedCache || []).filter((p) => !feedTopic || p.topic === feedTopic);
+  serverNext = null;
   paintNearbyFeed();
+  renderFeed(true);
 
   view.querySelectorAll('[data-topic]').forEach((b) => b.addEventListener('click', () => { feedTopic = b.dataset.topic; screens.community(); }));
   await loadFeed();
@@ -291,66 +303,126 @@ let flash = '';
 const PHONE_RE = /\+?\d[\d\s-]{7,}\d/;
 const URGENT_RE = /\b(kill (my ?self|me)|suicid\w*|want(ed)? to die|end (my life|it all)|no reason to live|better off without me|(if|when) i (disappear(ed)?|was gone|died)|nobody would (miss|notice)|can'?t go on|zvekuzviuraya|kuzviuraya|ndoda kufa|ngifuna ukufa|ukuzibulala)\b/i;
 
+// One feed: posts from the internet (or saved on the phone from last time) together with posts
+// that came over Bluetooth. Same post from both is shown once.
+let serverPosts = [];
+let serverNext = null;
+let feedLoading = false;
+
 function nearbyCard(m) {
   const me = meshAlias();
   const heard = mesh.heardBy(m.id, me);
   const n = mesh.hearCount(m.id);
   return `
-    <article class="post nearby-post">
+    <article class="post">
       <header class="post-head">
         ${avatar(m.alias)}
         <div class="post-meta">
           <strong>${esc(m.alias)}${m.mine ? ` <span class="you">${T('feed.you')}</span>` : ''}</strong>
-          <span class="muted small">${esc(ago(new Date(m.ts).toISOString()))} · ${T(`topic.${m.topic}`)} · ${icon('nearby', 12)} ${T('nearby.viaBt')}</span>
+          <span class="muted small">${esc(ago(new Date(m.ts).toISOString()))} · ${T(`topic.${m.topic}`)}</span>
         </div>
       </header>
       <p class="post-body">${esc(m.body)}</p>
       <footer class="post-actions">
         <button type="button" class="act hear ${heard ? 'on' : ''}" data-nhear="${esc(m.id)}" ${m.mine ? 'disabled' : ''}>${icon('heart', 18)}<span>${T('feed.hear')}</span><b>${n || ''}</b></button>
+        ${!m.mine && m.from && m.from !== mesh.myAddress() ? `<button type="button" class="act" data-go="dm" data-arg="${esc(m.from)}">${icon('send', 18)}<span>${T('dm.message')}</span></button>` : ''}
       </footer>
     </article>`;
+}
+
+function renderFeed(loading = false) {
+  const box = $('#feed');
+  if (!box) return;
+  const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  const onServer = new Set(serverPosts.map((p) => norm(p.body)));
+  const ids = new Set(serverPosts.map((p) => p.id));
+  // The same post can arrive twice (straight from her phone, and later as the internet copy): show it once,
+  // preferring the original so others can still message her.
+  const near = [];
+  if (mesh.supported()) {
+    const all = mesh.posts().filter((m) => !feedTopic || m.topic === feedTopic);
+    for (const m of [...all.filter((x) => !x.srv), ...all.filter((x) => x.srv)]) {
+      const key = norm(m.body);
+      if (ids.has(m.srv) || onServer.has(key)) continue;
+      onServer.add(key);
+      near.push(m);
+    }
+  }
+  const items = [
+    ...serverPosts.map((p) => ({ ts: new Date(p.created_at).getTime(), html: postCard(p) })),
+    ...near.map((m) => ({ ts: m.ts, html: nearbyCard(m) })),
+  ].sort((x, y) => y.ts - x.ts);
+  const more = serverNext ? `<button type="button" class="btn wide" id="moreBtn">${T('feed.more')}</button>` : '';
+  box.innerHTML = items.length ? items.map((x) => x.html).join('') + more : (loading ? spinner(t('feed.loading')) : `<div class="empty">${T('feed.empty')}</div>`);
+  $('#moreBtn')?.addEventListener('click', () => loadFeed(serverNext));
+  bindPostActions(box);
+  box.querySelectorAll('[data-nhear]').forEach((btn) => btn.addEventListener('click', async () => {
+    if (btn.disabled || btn.classList.contains('on')) return;
+    try {
+      await mesh.hear(btn.dataset.nhear, meshAlias());
+      navigator.vibrate?.(15);
+    } catch { /* not connected: it still counts here */ }
+    renderFeed();
+  }));
 }
 
 function paintNearbyFeed() {
   const box = $('#nearbyFeed');
   if (!box || !mesh.supported()) return;
   const { running, peers } = mesh.state();
-  const list = mesh.posts().filter((m) => !feedTopic || m.topic === feedTopic);
   const status = running
     ? `<span class="dot ${peers ? 'on' : 'wait'}"></span> ${peers ? T('nearby.statusPeers', { n: peers }) : T('nearby.statusSearching')}`
     : `<span class="dot"></span> ${T('nearby.statusOff')} <button type="button" class="btn small-btn" id="btOn">${T('nearby.turnOn')}</button>`;
+  const unread = mesh.unreadCount();
   box.innerHTML = `
-    <div class="bt-bar">${icon('nearby', 16)} ${status}</div>
-    ${list.length ? `<h2 class="nearby-h">${T('nearby.feedTitle')}</h2>${list.map(nearbyCard).join('')}` : ''}`;
+    <div class="bt-bar">${icon('nearby', 16)} ${status}
+      <button type="button" class="btn small-btn" data-go="dms">${T('dm.title')}${unread ? ` <span class="badge-dot">${unread}</span>` : ''}</button></div>`;
   $('#btOn')?.addEventListener('click', async () => {
     await vault.update((v) => { v.settings.meshOff = false; });
     await startMesh();
     paintNearbyFeed();
   });
-  box.querySelectorAll('[data-nhear]').forEach((b) => b.addEventListener('click', async () => {
-    if (b.disabled || b.classList.contains('on')) return;
-    try {
-      await mesh.hear(b.dataset.nhear, meshAlias());
-      navigator.vibrate?.(15);
-    } catch { /* not connected: it still counts here */ }
-    paintNearbyFeed();
-  }));
 }
 
-// Post to phones nearby over Bluetooth (no internet). Basic checks happen on the phone,
-// because the AI check needs the internet.
+// Post over Bluetooth (no internet). Basic checks happen on the phone, because the AI check
+// needs the internet; the post goes through the full AI check when the phone is next online.
 async function postNearby(text, topic) {
   if (PHONE_RE.test(text)) return { error: t('compose.revise.phone') };
-  if (!(await startMesh())) return { error: t('nearby.denied') };
+  await startMesh();
   await mesh.send({ type: 'post', alias: meshAlias(), body: text, topic });
-  const live = mesh.state().peers > 0;
-  flash = notice(live ? t('compose.viaBt', { n: mesh.state().peers }) : t('compose.btQueued'), live ? 'ok' : 'info')
-    + (URGENT_RE.test(text) ? urgentBox() : '');
+  if (URGENT_RE.test(text)) flash = urgentBox();
   return { ok: true };
 }
 
+// Online again: her own Bluetooth posts go up to the internet (through the AI check),
+// and the newest internet posts are passed to phones nearby that have no internet.
+let syncing = false;
+async function syncMesh(posts) {
+  if (!mesh.supported() || syncing || !vault.isOpen()) return;
+  syncing = true;
+  try {
+    if (posts?.length && mesh.state().running) mesh.share(posts.slice(0, 25));
+    for (const m of mesh.posts().filter((x) => x.mine && !x.uploaded && !x.rejected).reverse()) {
+      try {
+        const r = await community({ action: 'create', body: m.body, topic: m.topic });
+        if (r.result === 'revise') m.rejected = true;
+        else m.uploaded = r.id || true;
+        saveMesh();
+      } catch (err) {
+        if (err?.code === 'offline' || err?.code === 'timeout') break;
+        if (err?.code !== 'too_many') m.rejected = true;
+        break;
+      }
+    }
+  } finally {
+    syncing = false;
+  }
+}
+window.addEventListener('online', () => { if (vault.isOpen()) { syncMesh(); if ($('#feed')) loadFeed(); } });
+
 async function loadFeed(before) {
-  const box = $('#feed');
+  if (feedLoading) return;
+  feedLoading = true;
   try {
     const res = await community({ action: 'feed', topic: feedTopic || undefined, before });
     if (!stillOpen() || !$('#feed')) return;
@@ -362,14 +434,20 @@ async function loadFeed(before) {
         $('.composer-card .avatar').textContent = initials(me.alias);
       }
     }
-    const html = res.posts.map((p) => postCard(p)).join('');
-    const more = res.next ? `<button type="button" class="btn wide" id="moreBtn">${T('feed.more')}</button>` : '';
-    if (before) { $('#moreBtn')?.remove(); box.insertAdjacentHTML('beforeend', html + more); }
-    else box.innerHTML = html ? html + more : `<div class="empty">${T('feed.empty')}</div>`;
-    $('#moreBtn')?.addEventListener('click', () => loadFeed(res.next));
-    bindPostActions(box);
+    if (!before && !feedTopic) vault.update((v) => { v.feedCache = res.posts.slice(0, 40); });
+    serverPosts = before ? [...serverPosts, ...res.posts] : res.posts;
+    serverNext = res.next || null;
+    renderFeed();
+    if (!before) syncMesh(res.posts).then(() => { if ($('#feed')) renderFeed(); });
   } catch (err) {
-    if (box && !before) box.innerHTML = notice(err?.code === 'offline' && mesh.supported() ? t('feed.offlineBt') : friendlyError(err, t), 'warn') + `<button type="button" class="btn" data-go="community">${icon('refresh', 18)} ${T('feed.retry')}</button>`;
+    // No internet: keep showing what the phone already has. Only real problems are mentioned.
+    if (!$('#feed')) return;
+    renderFeed();
+    if (err?.code !== 'offline' && err?.code !== 'timeout' && !serverPosts.length && !mesh.posts().length) {
+      $('#feed').innerHTML = notice(friendlyError(err, t), 'warn') + `<button type="button" class="btn" data-go="community">${icon('refresh', 18)} ${T('feed.retry')}</button>`;
+    }
+  } finally {
+    feedLoading = false;
   }
 }
 
@@ -1129,12 +1207,21 @@ function showMeshAlert(m) {
 }
 
 let missedSos = null;
+let saveTimer = null;
+function saveMesh() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { if (vault.isOpen()) vault.update((v) => { v.mesh = mesh.snapshot(); }); }, 800);
+}
 mesh.on((type, data) => {
   if (type === 'message' && data.type === 'sos' && !data.mine) {
     if (appEl.hidden) missedSos = data;
     else showMeshAlert(data);
   }
-  if (type === 'hear' || type === 'state' || (type === 'message' && data.type === 'post')) paintNearbyFeed();
+  if (type === 'state' || type === 'dm') paintNearbyFeed();
+  if ((type === 'hear' || (type === 'message' && data.type === 'post')) && $('#feed')) renderFeed();
+  if (type === 'hear' || type === 'dm' || (type === 'message' && data.type === 'post')) saveMesh();
+  if (type === 'dm' && $('#dmThread')?.dataset.addr === data) paintDm(data);
+  if ((type === 'dm' || type === 'people') && $('#dmList')) paintDms();
   if (type === 'error' && $('#meshErr')) $('#meshErr').innerHTML = notice(meshError(data), 'warn');
   paintNearby();
 });
@@ -1152,7 +1239,7 @@ async function startMesh() {
   if (mesh.state().running) return true;
   keepOpen = true; // the permission pop-up must not lock the app
   try {
-    await mesh.start({ alert: t('nearby.notify') });
+    await mesh.start({ alert: t('nearby.notify'), alias: meshAlias() });
     return true;
   } catch (err) {
     if ($('#meshErr')) $('#meshErr').innerHTML = notice(meshError(err), 'warn');
@@ -1250,6 +1337,91 @@ screens.nearby = () => {
     input.value = '';
     try { await mesh.send({ type: 'msg', alias: meshAlias(), body: text }); } catch (err) {
       $('#meshErr').innerHTML = notice(meshError(err), 'warn');
+    }
+  });
+};
+
+// ---------- private chats over Bluetooth ----------
+function paintDms() {
+  const list = $('#dmList');
+  if (!list) return;
+  const convos = mesh.conversations();
+  const known = new Set(convos.map((c) => c.addr));
+  const near = mesh.nearbyPeople().filter((p) => !known.has(p.addr));
+  list.innerHTML = `
+    ${convos.length ? convos.map((c) => `
+      <button type="button" class="row" data-go="dm" data-arg="${esc(c.addr)}">
+        ${avatar(c.alias)}
+        <span class="menu-text"><strong>${esc(c.alias)}</strong><span class="muted small">${c.last.mine ? `${T('feed.you')}: ` : ''}${esc(c.last.body.slice(0, 60))}</span></span>
+        ${c.unread ? `<span class="badge-dot">${c.unread}</span>` : `<span class="muted small">${esc(ago(new Date(c.last.ts).toISOString()))}</span>`}
+      </button>`).join('') : `<div class="empty">${T('dm.empty')}</div>`}
+    <h2>${T('dm.people')}</h2>
+    ${near.length ? near.map((p) => `
+      <button type="button" class="row" data-go="dm" data-arg="${esc(p.addr)}">
+        ${avatar(p.alias)}
+        <span class="menu-text"><strong>${esc(p.alias)}</strong><span class="muted small">${esc(ago(new Date(p.ts).toISOString()))}</span></span>
+        <span class="btn small-btn">${T('dm.message')}</span>
+      </button>`).join('') : `<p class="muted small">${T('dm.none')}</p>`}`;
+}
+
+screens.dms = () => {
+  if (!mesh.supported()) {
+    view.innerHTML = `${back('community')}<h1>${T('dm.title')}</h1>${notice(t('nearby.appOnly'), 'info')}`;
+    return;
+  }
+  view.innerHTML = `
+    ${back('community')}
+    <h1>${T('dm.title')}</h1>
+    <p class="muted">${T('dm.intro')}</p>
+    <div id="dmList" class="list"></div>`;
+  paintDms();
+  if (!mesh.state().running && vault.get().settings?.meshOff !== true) startMesh();
+};
+
+function dmBubble(m) {
+  const status = m.mine ? ` · ${m.delivered ? T('dm.delivered') : T('dm.onItsWay')}` : '';
+  return `<div class="bubble ${m.mine ? 'me' : 'them'}"><p>${esc(m.body)}</p><span class="muted small">${esc(ago(new Date(m.ts).toISOString()))}${status}</span></div>`;
+}
+
+function paintDm(addr) {
+  const box = $('#dmThread');
+  if (!box) return;
+  const c = mesh.conversation(addr);
+  box.innerHTML = c?.msgs.length ? c.msgs.map(dmBubble).join('') : `<div class="empty">${T('dm.start', { name: c?.alias || '' })}</div>`;
+  box.scrollTop = box.scrollHeight;
+  window.scrollTo(0, document.body.scrollHeight);
+  mesh.markRead(addr);
+}
+
+screens.dm = (addr) => {
+  const c = mesh.conversation(addr);
+  if (!c) { go('dms'); return; }
+  view.innerHTML = `
+    ${back('dms')}
+    <div class="dm-head">${avatar(c.alias)}<h1>${esc(c.alias)}</h1></div>
+    <p class="hint">${icon('lock', 14)} ${T('dm.lock', { name: c.alias })}</p>
+    <div id="dmThread" class="thread" data-addr="${esc(addr)}"></div>
+    <div id="dmErr"></div>
+    <form id="dmForm" class="chat-form">
+      <textarea id="dmText" rows="1" maxlength="1000" placeholder="${T('dm.placeholder')}"></textarea>
+      <button class="btn primary" type="submit" aria-label="${T('talk.send')}">${icon('send', 18)}</button>
+    </form>`;
+  paintDm(addr);
+  $('#dmText').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#dmForm').requestSubmit(); }
+  });
+  $('#dmForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('#dmText').value.trim();
+    if (!text) return;
+    $('#dmErr').innerHTML = '';
+    if (!mesh.state().running) await startMesh();
+    try {
+      await mesh.sendDm(addr, text, meshAlias());
+      $('#dmText').value = '';
+      paintDm(addr);
+    } catch (err) {
+      $('#dmErr').innerHTML = notice(meshError(err), 'warn');
     }
   });
 };

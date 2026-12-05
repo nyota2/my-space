@@ -9,7 +9,8 @@ let key = null;
 let salt = null;
 let data = null;
 
-const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+// Built in pieces: the vault can be large, and one huge call would crash.
+const b64 = (buf) => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode.apply(null, a.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function deriveKey(code, saltBytes) {
@@ -27,14 +28,24 @@ function empty() {
   return { v: 1, records: [], chat: [], assessments: [], contact: null, settings: { lang: 'en' } };
 }
 
-async function save() {
-  if (!key) return;
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data)));
-  localStorage.setItem(STORE, JSON.stringify({ s: b64(salt), i: b64(iv), c: b64(ct) }));
+// Everything is captured straight away and saves are written in order, so a save that finishes
+// after Exit (lock) still writes a complete vault, and an older save never overwrites a newer one.
+let writing = Promise.resolve();
+function save() {
+  if (!key || !data) return writing;
+  const k = key;
+  const s = salt;
+  const text = JSON.stringify(data);
+  writing = writing.then(async () => {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(text));
+    localStorage.setItem(STORE, JSON.stringify({ s: b64(s), i: b64(iv), c: b64(ct) }));
+  }).catch(() => {});
+  return writing;
 }
 
 export async function unlock(code) {
+  await writing; // finish any save still running from before Exit
   const raw = localStorage.getItem(STORE);
   if (!raw) {
     if (code !== DEFAULT_CODE) return false;

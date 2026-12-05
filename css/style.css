@@ -326,3 +326,12 @@ body.welcome-mode.in-app { background: linear-gradient(180deg, #fdeef3 0%, #f7f0
 .bt-bar .small-btn { padding: 4px 12px; font-size: 13px; min-height: 0; margin-left: auto; }
 .nearby-h { font-size: 15px; margin: 14px 0 6px; }
 .nearby-post { border-left: 3px solid #4dabf7; }
+.thread { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.bubble { max-width: 86%; padding: 10px 14px; border-radius: 18px; line-height: 1.45; white-space: pre-wrap; }
+.bubble p { margin: 0 0 3px; }
+.bubble.me { align-self: flex-end; background: var(--pink); color: #fff; border-bottom-right-radius: 6px; }
+.bubble.me .muted { color: rgba(255,255,255,.85); }
+.bubble.them { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+.dm-head { display: flex; align-items: center; gap: 10px; }
+.dm-head h1 { margin: 0; }
+.bt-bar .badge-dot { min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }

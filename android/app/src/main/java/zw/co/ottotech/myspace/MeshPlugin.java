@@ -191,7 +191,7 @@ public class MeshPlugin extends Plugin {
             JSONObject o = new JSONObject(data);
             String id = o.getString("id");
             synchronized (seen) { seen.put(id, true); }
-            if (!"hear".equals(o.optString("type"))) keep(data);
+            if (!"hear".equals(o.optString("type")) && !"hi".equals(o.optString("type"))) keep(data);
             broadcast(data, null);
             JSObject r = new JSObject();
             r.put("peers", peers.size());
@@ -329,7 +329,7 @@ public class MeshPlugin extends Plugin {
             if (ttl > 0) {
                 o.put("ttl", ttl - 1);
                 String next = o.toString();
-                if (!"hear".equals(o.optString("type"))) keep(next);
+                if (!"hear".equals(o.optString("type")) && !"hi".equals(o.optString("type"))) keep(next);
                 broadcast(next, from);
             }
         } catch (Exception ignored) {
