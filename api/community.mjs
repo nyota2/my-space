@@ -35,6 +35,9 @@ async function review(kind, text, lang) {
     ]);
     if (mod?.flagged && mod.categories.some((c) => /minors|sexual\/minors/i.test(c))) data.decision = 'hold';
     if (mod?.flagged && mod.categories.some((c) => /self[-_/ ]?harm/i.test(c))) data.danger = 'urgent';
+    if (URGENT_WORDS.test(text)) data.danger = 'urgent';
+    // A girl who may be in danger is seen by a trained responder first, not by the whole community.
+    if (data.danger === 'urgent') data.decision = 'hold';
     return data;
   } catch (e) {
     // If the AI cannot check it, a responder checks it instead. Nothing unchecked goes public.
@@ -42,7 +45,7 @@ async function review(kind, text, lang) {
   }
 }
 
-// Rough keyword check used only when the AI is unavailable, so responders still see what to read first.
+// Rough keyword check. Used as a safety net next to the AI, and on its own when the AI is unavailable.
 const URGENT_WORDS = /\b(kill (my ?self|me)|suicide|want to die|end (my|it all)|zvekuzviuraya|ndoda kufa|ngifuna ukufa)\b/i;
 const CONCERN_WORDS = /\b(rape[ds]?|touch(es|ed|ing)? me|abus(e|ed|ing)|beat(s|en)? me|hits? me|forced|threaten(s|ed)?|pregnant|marry me off|chibharo|kubatwa chibharo)\b/i;
 function localDanger(text) {

@@ -100,7 +100,7 @@ Decide:
 - "revise": she must change it first, because it contains identifying information (a real full name, phone number, home address, school name, workplace, village, social media handle or photo link) about herself or anyone else, or it insults, shames or blames someone in the community${isPost ? '' : ', or it blames the girl who posted (victim-blaming), or it gives dangerous advice'}.
 - "hold": a trained responder must check it first, because it contains graphic sexual content, sexual content involving a child, threats to hurt someone, instructions for self-harm, spam, scams or adverts.
 
-Also judge "danger" for the writer: "urgent" if she may be in danger right now or may hurt herself, "concern" if she describes abuse or risk, otherwise "none".
+Also judge "danger" for the writer: "urgent" if she may be in danger right now or may hurt herself, including indirect signs such as "nobody would miss me", "I want to disappear" or "I can't go on", "concern" if she describes abuse or risk, otherwise "none".
 
 Choose one "topic": "home", "school", "relationships", "online", "health" or "other".
 
